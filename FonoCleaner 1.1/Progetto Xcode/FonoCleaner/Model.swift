@@ -326,6 +326,7 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             if line.hasPrefix("TOTAL ") {
                 self.totalCount = Int(line.dropFirst(6)) ?? 0
+                self.stima.parti()
             } else if line.hasPrefix("GIA ") {
                 if let n = Int(line.dropFirst(4)), n > 0 {
                     self.addLog(String(format: self.L("log.gia"), n, String(format: "%.1f", self.targetLUFS)))
@@ -349,9 +350,8 @@ final class AppModel: ObservableObject {
                         }
                     }
                     // stima del tempo rimanente sul ritmo dei file elaborati davvero
-                    self.stima.passo(parts.count >= 3 ? String(parts[2]) : nil)
-                    let resto = self.stima.secondi(fatti: n, totali: t)
-                    self.etaText = resto > 0 ? AppModel.formatETA(resto) : ""
+                    self.stima.passo(fatti: n, totali: t, categoria: parts.count >= 3 ? String(parts[2]) : nil)
+                    self.etaText = self.etaOra()
                 }
             } else if line.hasPrefix("DRY ") {
                 self.addLog(String(line.dropFirst(4)))
@@ -487,6 +487,7 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             if line.hasPrefix("TOTAL ") {
                 self.totalCount = Int(line.dropFirst(6)) ?? 0
+                self.stima.parti()
             } else if line.hasPrefix("PROGRESS ") {
                 let parts = line.dropFirst(9).split(separator: " ")
                 if parts.count >= 2, let n = Int(parts[0]), let t = Int(parts[1]), t > 0 {
@@ -501,9 +502,8 @@ final class AppModel: ObservableObject {
                         }
                     }
                     // stima del tempo rimanente sul ritmo dei file elaborati davvero
-                    self.stima.passo(parts.count >= 3 ? String(parts[2]) : nil)
-                    let resto = self.stima.secondi(fatti: n, totali: t)
-                    self.etaText = resto > 0 ? AppModel.formatETA(resto) : ""
+                    self.stima.passo(fatti: n, totali: t, categoria: parts.count >= 3 ? String(parts[2]) : nil)
+                    self.etaText = self.etaOra()
                 }
             } else if line.hasPrefix("DRY ") {
                 self.addLog(String(line.dropFirst(4)))
@@ -612,6 +612,7 @@ final class AppModel: ObservableObject {
                 self.cAlzati += 1
             } else if line.hasPrefix("TOTAL ") {
                 self.totalCount = Int(line.dropFirst(6)) ?? 0
+                self.stima.parti()
             } else if line.hasPrefix("PROGRESS ") {
                 let parts = line.dropFirst(9).split(separator: " ")
                 if parts.count >= 2, let n = Int(parts[0]), let t = Int(parts[1]), t > 0 {
@@ -711,14 +712,14 @@ final class AppModel: ObservableObject {
                 self.cAlzati += 1
             } else if line.hasPrefix("TOTAL ") {
                 self.totalCount = Int(line.dropFirst(6)) ?? 0
+                self.stima.parti()
             } else if line.hasPrefix("PROGRESS ") {
                 let parts = line.dropFirst(9).split(separator: " ")
                 if parts.count >= 2, let n = Int(parts[0]), let t = Int(parts[1]), t > 0 {
                     self.doneCount = n
                     self.progress = Double(n)/Double(t)
-                    self.stima.passo(nil)
-                    let resto = self.stima.secondi(fatti: n, totali: t)
-                    self.etaText = resto > 0 ? AppModel.formatETA(resto) : ""
+                    self.stima.passo(fatti: n, totali: t, categoria: nil)
+                    self.etaText = self.etaOra()
                 }
             } else if line.hasPrefix("FAIL ") {
                 let msg = String(line.dropFirst(5))
@@ -860,10 +861,12 @@ final class AppModel: ObservableObject {
         if paused {
             try? FileManager.default.removeItem(atPath: pausePath)
             paused = false
+            stima.pausa(false)
             addLog("Ripreso.")
         } else {
             FileManager.default.createFile(atPath: pausePath, contents: nil)
             paused = true
+            stima.pausa(true)
             addLog("In pausa.")
         }
     }
@@ -928,48 +931,90 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: - utilità
-    /// Formatta i secondi rimanenti in testo leggibile (es. "~3 min", "~1 h 12 min").
-    static func formatETA(_ seconds: Double) -> String {
-        guard seconds.isFinite, seconds > 0 else { return "" }
+    /// Formatta i secondi rimanenti in testo leggibile e tradotto (es. "~3 min rimasti").
+    func testoETA(_ seconds: Double) -> String {
+        guard seconds.isFinite, seconds >= 1 else { return "" }
         let s = Int(seconds.rounded())
-        if s < 60 { return "~\(max(1, s)) sec rimasti" }
+        if s < 60 { return String(format: L("eta.sec"), max(1, s)) }
         let m = s / 60
-        if m < 60 { return "~\(m) min rimasti" }
+        if m < 60 { return String(format: L("eta.min"), m) }
         let h = m / 60, rm = m % 60
-        return rm > 0 ? "~\(h) h \(rm) min rimasti" : "~\(h) h rimasti"
+        return rm > 0 ? String(format: L("eta.hmin"), h, rm) : String(format: L("eta.h"), h)
+    }
+
+    /// Tempo rimanente adesso: la vista lo rilegge ogni secondo, così scende anche
+    /// mentre un file lungo è in lavorazione.
+    func etaOra() -> String {
+        guard running, !paused else { return "" }
+        return testoETA(stima.secondi())
     }
 }
 
-/// Stima del tempo rimanente.
-/// - I file saltati in un attimo (già fatti, già normalizzati) non contano nel ritmo:
-///   altrimenti una raffica di salti all'inizio fa credere che il lavoro sia velocissimo.
-/// - Il ritmo è quello degli ultimi file elaborati, così segue i cambi di velocità.
-/// - Compare solo dopo qualche file e qualche secondo, quando il numero ha senso.
+/// Stima del tempo rimanente (1.1, rifatta; uguale a StimaTempo di Windows).
+/// - Conta i FILE finiti (differenza tra due PROGRESS), non le righe.
+/// - Ritmo medio su tutto il lavoro fatto (tempo attivo / file elaborati): stabile
+///   e coerente con la barra, senza i salti della media sugli ultimi file.
+/// - I file saltati in un attimo (già fatti, già normalizzati, lossy) non contano
+///   nel ritmo; la quota di file "veri" da fare è la più alta tra quella totale e
+///   quella recente (una ripresa dopo un'interruzione non viene sottostimata).
+/// - Il tempo parte quando il motore ha contato i file (TOTAL); le pause non contano.
+/// - La scadenza viene smussata e scende da sola secondo per secondo.
 struct StimaTempo {
-    private let inizio = Date()
-    private var tempi: [Date] = []          // istanti degli ultimi file elaborati davvero
-    private var lavori = 0
-    private var recenti: [Bool] = []        // ultimi esiti: true = lavoro, false = salto istantaneo
+    private static let veloci: Set<String> = ["saltato", "gia", "lossy"]
+    private static func ora() -> Double { ProcessInfo.processInfo.systemUptime }
 
-    mutating func passo(_ categoria: String?) {
-        let istantaneo = categoria == "saltato" || categoria == "gia"
-        recenti.append(!istantaneo)
-        if recenti.count > 60 { recenti.removeFirst() }
-        if istantaneo { return }
-        lavori += 1
-        tempi.append(Date())
-        if tempi.count > 25 { tempi.removeFirst() }
+    private var inizio = StimaTempo.ora()
+    private var partito = false
+    private var ultimoN = 0
+    private var lavoro = 0
+    private var salti = 0
+    private var storia: [Bool] = []
+    private var pausaTot: Double = 0
+    private var pausaDa: Double? = nil
+    private var scadenza: Double? = nil
+
+    mutating func parti() {
+        if !partito { partito = true; inizio = StimaTempo.ora() }
     }
 
-    /// Secondi rimanenti (0 = non ancora stimabile).
-    func secondi(fatti n: Int, totali t: Int) -> Double {
-        let trascorso = Date().timeIntervalSince(inizio)
-        guard n < t, lavori >= 3, trascorso >= 10 else { return 0 }
-        var ritmo = trascorso / Double(lavori)                 // secondi per file
-        if tempi.count >= 6, let a = tempi.first, let b = tempi.last, b > a {
-            ritmo = b.timeIntervalSince(a) / Double(tempi.count - 1)
+    mutating func pausa(_ on: Bool) {
+        let now = StimaTempo.ora()
+        if on, pausaDa == nil {
+            pausaDa = now
+        } else if !on, let da = pausaDa {
+            let d = now - da
+            pausaTot += d
+            if let s = scadenza { scadenza = s + d }
+            pausaDa = nil
         }
-        let quota = Double(recenti.filter { $0 }.count) / Double(max(1, recenti.count))
-        return Double(t - n) * max(quota, 0.05) * ritmo
+    }
+
+    private func attivo() -> Double {
+        let now = StimaTempo.ora()
+        let p = pausaTot + (pausaDa.map { now - $0 } ?? 0)
+        return now - inizio - p
+    }
+
+    mutating func passo(fatti n: Int, totali t: Int, categoria: String?) {
+        let d = n - ultimoN
+        guard d > 0 else { return }
+        ultimoN = n
+        let veloce = categoria.map { StimaTempo.veloci.contains($0) } ?? false
+        if veloce { salti += d } else { lavoro += d }
+        storia.append(contentsOf: Array(repeating: !veloce, count: min(d, 60)))
+        if storia.count > 60 { storia.removeFirst(storia.count - 60) }
+        let att = attivo()
+        guard n < t, lavoro >= 3, att >= 10 else { return }
+        let qTot = Double(lavoro) / Double(lavoro + salti)
+        let qRec = Double(storia.filter { $0 }.count) / Double(max(1, storia.count))
+        let resto = Double(t - n) * max(qTot, qRec) * att / Double(lavoro)
+        let nuova = StimaTempo.ora() + resto
+        if let s = scadenza { scadenza = s + 0.3 * (nuova - s) } else { scadenza = nuova }
+    }
+
+    /// Secondi rimanenti (0 = non ancora stimabile o in pausa).
+    func secondi() -> Double {
+        guard let s = scadenza, pausaDa == nil else { return 0 }
+        return max(0, s - StimaTempo.ora())
     }
 }

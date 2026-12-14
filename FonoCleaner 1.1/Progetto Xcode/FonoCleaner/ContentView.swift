@@ -1143,10 +1143,13 @@ struct ContentView: View {
                             .background(RoundedRectangle(cornerRadius: 7).fill(rosso.opacity(0.12)))
                         }.buttonStyle(.plain)
                     }
-                    if !model.etaText.isEmpty && model.running {
-                        Text(model.etaText)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(accent2)
+                    if model.running {
+                        // (1.1) riletto ogni secondo: il tempo scende anche durante un file lungo
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
+                            Text(model.etaOra())
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(accent2)
+                        }
                     }
                     // Pulizia e Rinomina avanzano per cartelle: mostro la percentuale
                     if model.opAttiva == .salute && model.totalCount == 0 {

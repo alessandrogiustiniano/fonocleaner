@@ -5,17 +5,19 @@ tags.py - FonoCleaner: pulizia e maiuscole dei tag (scheda Ordine › Tag).
 
 Due operazioni, anche insieme:
   pulisci   tiene solo i tag standard e toglie tutto il resto
-            (commenti degli encoder, URL, ID dei servizi online, ReplayGain,
-            testi, campi personalizzati...).
+            (URL, ID dei servizi online, ReplayGain, testi, campi
+            personalizzati...).
   maiuscole titolo, artista, album e artista album con le stesse regole di
             Rinomina (Title Case che rispetta sigle e numeri: DJ, EP, II, 2nd...).
 
 Sempre tenuti: titolo, artista, album, artista album, anno/data, genere,
-numero di traccia e disco (con i totali), commento, compositore, compilation,
-copertine, e il marcatore dei brani normalizzati (FONOCLEANER_NORM).
+numero di traccia e disco (con i totali), commento, raggruppamento (dove
+Mixed In Key può scrivere l'energia), compositore, compilation, copertine,
+encoder, e il marcatore dei brani normalizzati (FONOCLEANER_NORM).
 Con --extra:  anche BPM, tonalità, etichetta, numero di catalogo, ISRC.
 Con --dj:     anche i dati dei programmi DJ salvati nei tag
-              (cue e beatgrid di Serato, dati di Traktor).
+              (cue e beatgrid di Serato, dati di Traktor, cue point,
+              beatgrid ed energia di Mixed In Key).
 
 L'audio non viene mai toccato: cambiano solo i tag.
 
@@ -52,27 +54,40 @@ MARCATORI = {"FONOCLEANER_NORM", "DIAPASON_NORM"}
 # ── FLAC (commenti Vorbis) ───────────────────────────────────────────────────
 V_BASE = {"TITLE", "ARTIST", "ALBUM", "ALBUMARTIST", "ALBUM ARTIST", "DATE", "YEAR",
           "GENRE", "TRACKNUMBER", "TRACKTOTAL", "TOTALTRACKS", "DISCNUMBER",
-          "DISCTOTAL", "TOTALDISCS", "COMMENT", "DESCRIPTION", "COMPOSER", "COMPILATION"}
+          "DISCTOTAL", "TOTALDISCS", "COMMENT", "DESCRIPTION", "COMPOSER", "COMPILATION",
+          "ENCODER", "ENCODED_BY", "ENCODED-BY", "ENCODEDBY", "ENCODED BY", "ENCODERSETTINGS",
+          "ENCODER SETTINGS", "GROUPING", "CONTENTGROUP"}
 V_EXTRA = {"BPM", "INITIALKEY", "KEY", "LABEL", "ORGANIZATION", "PUBLISHER",
            "CATALOGNUMBER", "ISRC"}
 V_CAP = {"TITLE", "ARTIST", "ALBUM", "ALBUMARTIST", "ALBUM ARTIST"}
-V_DJ_PREFISSI = ("SERATO", "TRAKTOR")
+V_DJ_PREFISSI = ("SERATO", "TRAKTOR", "MIXEDINKEY", "MIXED IN KEY", "MIK_", "MIK ")
+# Mixed In Key e simili: cue point, beatgrid, energia (nomi uguali in FLAC, TXXX e MP4)
+DJ_NOMI = {"CUEPOINTS", "CUE POINTS", "CUE_POINTS", "BEATGRID", "BEAT GRID", "BEAT_GRID",
+           "ENERGYLEVEL", "ENERGY LEVEL", "ENERGY_LEVEL", "ENERGY"}
+
+
+def dato_dj(nome):
+    """True se il nome del campo è un dato dei programmi DJ (Serato, Traktor, Mixed In Key)."""
+    n = (nome or "").strip().upper()
+    return n in DJ_NOMI or n.startswith(V_DJ_PREFISSI)
 
 # ── WAV / AIFF (frame ID3) ───────────────────────────────────────────────────
 I_BASE = {"TIT2", "TPE1", "TALB", "TPE2", "TDRC", "TYER", "TDAT", "TCON", "TRCK",
-          "TPOS", "COMM", "TCOM", "TCMP", "APIC"}
+          "TPOS", "COMM", "TCOM", "TCMP", "APIC", "TSSE", "TENC", "TIT1", "GRP1"}
+I_BASE_TXXX = {"ENCODER", "ENCODED BY", "ENCODEDBY", "ENCODER SETTINGS"}
 I_EXTRA = {"TBPM", "TKEY", "TPUB", "TSRC"}
-I_EXTRA_TXXX = {"CATALOGNUMBER", "CATALOG NUMBER", "LABEL", "INITIALKEY", "ISRC"}
+I_EXTRA_TXXX = {"CATALOGNUMBER", "CATALOG NUMBER", "LABEL", "INITIALKEY", "KEY", "BPM", "ISRC"}
 I_CAP = {"TIT2", "TPE1", "TALB", "TPE2"}
 
 # ── ALAC / M4A (atomi MP4) ───────────────────────────────────────────────────
 FF = "----:com.apple.iTunes:"
 M_BASE = {"\xa9nam", "\xa9ART", "\xa9alb", "aART", "\xa9day", "\xa9gen", "trkn",
-          "disk", "\xa9cmt", "\xa9wrt", "cpil", "covr"}
+          "disk", "\xa9cmt", "\xa9wrt", "cpil", "covr", "\xa9too", "\xa9enc", "\xa9grp"}
+M_BASE_FF = {"ENCODER", "ENCODED BY", "ENCODEDBY", "ENCODER SETTINGS"}
 M_EXTRA = {"tmpo"}
 M_EXTRA_FF = {"INITIALKEY", "KEY", "LABEL", "PUBLISHER", "CATALOGNUMBER", "ISRC"}
 M_CAP = {"\xa9nam", "\xa9ART", "\xa9alb", "aART"}
-M_DJ_PREFISSI = ("----:com.serato", "----:com.native-instruments")
+M_DJ_PREFISSI = ("----:com.serato", "----:com.native-instruments", "----:com.mixedinkey")
 
 
 def maiuscole(vals):
@@ -93,7 +108,7 @@ def flac(m, pulisci, cap, extra, dj):
         if pulisci:
             tieni = (K in V_BASE or K in MARCATORI
                      or (extra and K in V_EXTRA)
-                     or (dj and K.startswith(V_DJ_PREFISSI)))
+                     or (dj and dato_dj(K)))
             if not tieni:
                 del t[k]
                 tolti.append(K)
@@ -111,11 +126,11 @@ def _tieni_id3(fr, extra, dj):
     fid = fr.FrameID
     if fid == "TXXX":
         d = (fr.desc or "").upper()
-        if d in MARCATORI:
+        if d in MARCATORI or d in I_BASE_TXXX:
             return True
         if extra and d in I_EXTRA_TXXX:
             return True
-        return dj and d.startswith(V_DJ_PREFISSI)
+        return dj and dato_dj(d)
     if fid == "COMM":
         # i commenti tecnici di iTunes (iTunNORM, iTunSMPB...) non sono commenti veri
         return not (fr.desc or "").startswith("iTun")
@@ -124,10 +139,12 @@ def _tieni_id3(fr, extra, dj):
     if extra and fid in I_EXTRA:
         return True
     if dj and fid == "GEOB":
-        return (fr.desc or "").lower().startswith("serato")
+        # oggetti binari: cue e beatgrid di Serato e di Mixed In Key; sono quasi
+        # sempre dati DJ, quindi con la spunta DJ si tengono tutti
+        return True
     if dj and fid == "PRIV":
         o = (fr.owner or "").upper()
-        return "TRAKTOR" in o or "SERATO" in o
+        return "TRAKTOR" in o or "SERATO" in o or "MIXEDINKEY" in o or "MIXED IN KEY" in o
     return False
 
 
@@ -159,9 +176,11 @@ def mp4(m, pulisci, cap, extra, dj):
         return tolti, ncap
     for k in list(t.keys()):
         if pulisci:
-            if k.startswith(FF):
-                nome = k[len(FF):].upper()
-                tieni = nome in MARCATORI or (extra and nome in M_EXTRA_FF)
+            if k.startswith("----:"):
+                nome = k.split(":", 2)[-1].upper()          # "----:dominio:NOME"
+                tieni = (nome in MARCATORI or nome in M_BASE_FF
+                         or (extra and k.startswith(FF) and nome in M_EXTRA_FF)
+                         or (dj and dato_dj(nome)))
             else:
                 tieni = k in M_BASE or (extra and k in M_EXTRA)
             tieni = tieni or (dj and k.startswith(M_DJ_PREFISSI))

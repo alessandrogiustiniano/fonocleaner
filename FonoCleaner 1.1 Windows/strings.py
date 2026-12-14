@@ -30,8 +30,8 @@ T = {
   "Keep only the standard tags"
  ],
  "tag.pulisci.h": [
-  "Restano titolo, artista, album, artista album, anno, genere, traccia, disco, commento, compositore e copertina. Il resto va via: commenti degli encoder, URL, ID dei servizi online, ReplayGain, testi, campi personalizzati.",
-  "Title, artist, album, album artist, year, genre, track, disc, comment, composer and cover art stay. The rest goes: encoder notes, URLs, online service IDs, ReplayGain, lyrics, custom fields."
+  "Restano titolo, artista, album, artista album, anno, genere, traccia, disco, commento, raggruppamento, compositore, encoder e copertina. Il resto va via: URL, ID dei servizi online, ReplayGain, testi, campi personalizzati.",
+  "Title, artist, album, album artist, year, genre, track, disc, comment, grouping, composer, encoder and cover art stay. The rest goes: URLs, online service IDs, ReplayGain, lyrics, custom fields."
  ],
  "tag.extra": [
   "Tieni anche BPM, tonalità, etichetta, catalogo e ISRC",
@@ -46,8 +46,8 @@ T = {
   "Keep DJ software data"
  ],
  "tag.dj.h": [
-  "Cue point e beatgrid che Serato salva nei file, dati di Traktor. Rekordbox tiene tutto nel suo database: non viene toccato.",
-  "Cue points and beatgrids that Serato saves in the files, Traktor data. Rekordbox keeps everything in its own database: it isn't touched."
+  "Cue point, beatgrid ed energia salvati nei file da Serato, Traktor e Mixed In Key. Rekordbox tiene tutto nel suo database: non viene toccato.",
+  "Cue points, beatgrids and energy saved in the files by Serato, Traktor and Mixed In Key. Rekordbox keeps everything in its own database: it isn't touched."
  ],
  "tag.maiuscole": [
   "Maiuscole nei tag",

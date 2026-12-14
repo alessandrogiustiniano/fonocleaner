@@ -16,7 +16,7 @@ Current version: **1.1** – see [what's new](CHANGELOG.md).
 **Order**
 - **Cleanup** – removes system junk (`.DS_Store`, `._` files, Thumbs.db…). Audio files are never touched.
 - **Rename** – tidy, consistent file and folder names. The log shows every name before and after.
-- **Tags** *(new in 1.1)* – keeps only the standard tags (title, artist, album, year, genre, track, comment, cover art…) and removes the rest; BPM, key, label and DJ data (Serato cue points, Traktor) can be kept. It can also apply Title Case to title, artist and album with the same rules as Rename. The audio is never touched.
+- **Tags** *(new in 1.1)* – keeps only the standard tags (title, artist, album, year, genre, track, comment, grouping, encoder, cover art…) and removes the rest; BPM, key, label and DJ data (Serato, Traktor, Mixed In Key cue points, beatgrids and energy) can be kept. It can also apply Title Case to title, artist and album with the same rules as Rename. The audio is never touched.
 
 **Health**
 - **Check** – what needs fixing in your library. Files already checked and unchanged are not listened to again *(new in 1.1)*, so the next checks are much faster.
@@ -71,7 +71,7 @@ Provided as is, without warranty. Back up your files before changing the origina
 Versione attuale: **1.1** – [le novità](CHANGELOG.md).
 
 **Suono**: normalizzazione del loudness (LUFS) senza compressione, con tetto true peak; ricampionamento da 96/192 kHz a 48 o 44.1 kHz con SoX e conversione tra WAV, AIFF, FLAC e ALAC, tag e copertine compresi.
-**Ordine**: pulizia dei file di sistema inutili, rinomina ordinata e, novità della 1.1, **Tag**: tiene solo i tag standard e toglie il resto (si possono tenere BPM, tonalità, etichetta e i dati dei programmi DJ), e mette le maiuscole a titolo, artista e album con le regole di Rinomina. L'audio non viene mai toccato.
+**Ordine**: pulizia dei file di sistema inutili, rinomina ordinata e, novità della 1.1, **Tag**: tiene solo i tag standard e toglie il resto (si possono tenere BPM, tonalità, etichetta e i dati dei programmi DJ: Serato, Traktor, Mixed In Key), e mette le maiuscole a titolo, artista e album con le regole di Rinomina. L'audio non viene mai toccato.
 **Salute**: controllo della libreria, doppioni e file rotti; dalla 1.1 ricorda i file già controllati e riascolta solo quelli nuovi o cambiati.
 **Avvio veloce**: fa tutto col tuo preset. Italiano e inglese, tema scuro e chiaro.
 

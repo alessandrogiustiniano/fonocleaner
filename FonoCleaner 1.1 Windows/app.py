@@ -298,34 +298,80 @@ PRESET_DEFAULT = {
 
 
 class StimaTempo:
-    """Stima del tempo rimanente (come sul Mac).
-    - I file saltati in un attimo (già fatti, già normalizzati) non contano nel ritmo.
-    - Il ritmo è quello degli ultimi file elaborati, così segue i cambi di velocità.
-    - Compare solo dopo qualche file e qualche secondo."""
+    """Stima del tempo rimanente (1.1, rifatta).
+    - Conta i FILE finiti (differenza tra due PROGRESS), non le righe: i motori
+      che avanzano a blocchi (Pulizia, Rinomina) non falsano più il ritmo.
+    - Ritmo medio su tutto il lavoro fatto (tempo attivo / file elaborati):
+      stabile e coerente con la barra, senza i salti della media sugli ultimi file.
+    - I file saltati in un attimo (già fatti, già normalizzati, lossy) non
+      contano nel ritmo; la quota di file "veri" ancora da fare è la più alta
+      tra quella totale e quella recente (così una ripresa dopo un'interruzione
+      non viene sottostimata).
+    - Il tempo parte quando il motore ha finito di contare i file (TOTAL) e
+      le pause non contano.
+    - La scadenza viene smussata e scende da sola secondo per secondo."""
+    VELOCI = ("saltato", "gia", "lossy")
 
-    def __init__(self):
-        self.inizio = time.time()
-        self.tempi = []
-        self.lavori = 0
-        self.recenti = []
+    def __init__(self, ora=None):
+        self._ora = ora or time.monotonic
+        self.inizio = self._ora()
+        self.partito = False
+        self.ultimo_n = 0
+        self.lavoro = 0
+        self.salti = 0
+        self.storia = []
+        self.pausa_tot = 0.0
+        self.pausa_da = None
+        self.scadenza = None
 
-    def passo(self, cat):
-        istantaneo = cat in ("saltato", "gia")
-        self.recenti = (self.recenti + [not istantaneo])[-60:]
-        if istantaneo:
+    def parti(self):
+        if not self.partito:
+            self.partito = True
+            self.inizio = self._ora()
+
+    def pausa(self, on):
+        now = self._ora()
+        if on and self.pausa_da is None:
+            self.pausa_da = now
+        elif not on and self.pausa_da is not None:
+            d = now - self.pausa_da
+            self.pausa_tot += d
+            if self.scadenza is not None:
+                self.scadenza += d
+            self.pausa_da = None
+
+    def _attivo(self):
+        now = self._ora()
+        p = self.pausa_tot + ((now - self.pausa_da) if self.pausa_da is not None else 0)
+        return now - self.inizio - p
+
+    def passo(self, n, t, cat=None):
+        d = n - self.ultimo_n
+        if d <= 0:
             return
-        self.lavori += 1
-        self.tempi = (self.tempi + [time.time()])[-25:]
+        self.ultimo_n = n
+        veloce = cat in self.VELOCI
+        if veloce:
+            self.salti += d
+        else:
+            self.lavoro += d
+        self.storia = (self.storia + [not veloce] * min(d, 60))[-60:]
+        att = self._attivo()
+        if n >= t or self.lavoro < 3 or att < 10:
+            return
+        q_tot = self.lavoro / (self.lavoro + self.salti)
+        q_rec = sum(self.storia) / len(self.storia)
+        resto = (t - n) * max(q_tot, q_rec) * att / self.lavoro
+        nuova = self._ora() + resto
+        if self.scadenza is None:
+            self.scadenza = nuova
+        else:
+            self.scadenza += 0.3 * (nuova - self.scadenza)
 
-    def secondi(self, n, t):
-        trascorso = time.time() - self.inizio
-        if not t or n >= t or self.lavori < 3 or trascorso < 10:
+    def secondi(self):
+        if self.scadenza is None or self.pausa_da is not None:
             return 0
-        ritmo = trascorso / self.lavori
-        if len(self.tempi) >= 6 and self.tempi[-1] > self.tempi[0]:
-            ritmo = (self.tempi[-1] - self.tempi[0]) / (len(self.tempi) - 1)
-        quota = sum(self.recenti) / max(1, len(self.recenti))
-        return (t - n) * max(quota, 0.05) * ritmo
+        return max(0.0, self.scadenza - self._ora())
 
 
 class PresetStore:
@@ -2194,6 +2240,8 @@ class FonoCleaner(tk.Tk):
             p["cont"].config(text="")          # operazioni istantanee (es. Togli, Elimina)
         else:
             p["cont"].config(text=f"{self.done} / {self.total}")
+        if self.running:
+            self.eta = self._fmt_eta(self.stima.secondi())     # scende secondo per secondo
         p["eta"].config(text=self.eta if self.running else "")
         if self.total:
             p["bar"]["value"] = 1000 * self.done / self.total
@@ -2279,13 +2327,14 @@ class FonoCleaner(tk.Tk):
             return None
         self.done, self.total = n, t
         cat = parti[2] if len(parti) > 2 else None
-        self.stima.passo(cat)
-        rest = self.stima.secondi(n, t)
-        self.eta = self._fmt_eta(rest) if rest else ""
+        self.stima.passo(n, t, cat)
+        self.eta = self._fmt_eta(self.stima.secondi())
         return cat
 
     def _fmt_eta(self, s):
-        s = int(s)
+        if not s or s <= 0:
+            return ""
+        s = int(round(s))
         it = self.L.lang == "it"
         if s < 60:
             return f"~{max(1, s)} {'sec rimasti' if it else 'sec left'}"
@@ -2297,6 +2346,7 @@ class FonoCleaner(tk.Tk):
     def _riga_comune(self, riga):
         """Righe uguali per tutti i motori. True se gestita."""
         if riga.startswith("TOTAL "):
+            self.stima.parti()                 # il tempo conta da quando i file sono contati
             try:
                 self.total = int(riga[6:])
             except ValueError:
@@ -2674,10 +2724,12 @@ class FonoCleaner(tk.Tk):
         if self.paused:
             p.unlink(missing_ok=True)
             self.paused = False
+            self.stima.pausa(False)
             self.log(self.L("log.resumed"))
         else:
             p.touch()
             self.paused = True
+            self.stima.pausa(True)
             self.log(self.L("log.paused"))
         self._pannello_avanzamento()
 
@@ -3218,6 +3270,16 @@ class FonoCleaner(tk.Tk):
                     print("errore GUI:", e, file=sys.stderr)
         except queue.Empty:
             pass
+        # (1.1) il tempo rimanente scende anche tra un file e l'altro
+        sec = int(time.monotonic())
+        if self.running and sec != getattr(self, "_eta_sec", None):
+            self._eta_sec = sec
+            try:
+                if self.pw and self.pw["eta"].winfo_exists():
+                    self.eta = self._fmt_eta(self.stima.secondi())
+                    self.pw["eta"].config(text=self.eta)
+            except Exception:
+                pass
         self.after(50, self._svuota_coda)
 
 
