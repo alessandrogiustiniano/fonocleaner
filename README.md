@@ -3,6 +3,8 @@
 **Free, open-source app for Mac and Windows to care for lossless music libraries.**
 App gratuita e open source per Mac e Windows per curare librerie musicali lossless. *(Italiano più sotto.)*
 
+Current version: **1.1** – see [what's new](CHANGELOG.md).
+
 ---
 
 ## What it does
@@ -13,15 +15,16 @@ App gratuita e open source per Mac e Windows per curare librerie musicali lossle
 
 **Order**
 - **Cleanup** – removes system junk (`.DS_Store`, `._` files, Thumbs.db…). Audio files are never touched.
-- **Rename** – tidy, consistent file and folder names, with a preview first.
+- **Rename** – tidy, consistent file and folder names. The log shows every name before and after.
+- **Tags** *(new in 1.1)* – keeps only the standard tags (title, artist, album, year, genre, track, comment, cover art…) and removes the rest; BPM, key, label and DJ data (Serato cue points, Traktor) can be kept. It can also apply Title Case to title, artist and album with the same rules as Rename. The audio is never touched.
 
 **Health**
-- **Check** – what needs fixing in your library and how much space you can free.
+- **Check** – what needs fixing in your library. Files already checked and unchanged are not listened to again *(new in 1.1)*, so the next checks are much faster.
 - **Duplicates and broken files** – finds them and can move them to a quarantine folder.
 
-**Quick start** runs all three with your preset. Presets can be saved, the app is in Italian and English, with a dark and a light theme.
+**Quick start** runs everything with your preset. Presets can be saved, the app is in Italian and English, with a dark and a light theme.
 
-**Your originals are safe:** by default results go into a new folder next to the original. Changing files in place always asks first.
+**Your originals are safe:** Sound and Quick start work on a copy by default. Rename and Tags change the files in place; removing tags always asks first.
 
 ## Download
 
@@ -43,7 +46,7 @@ Get the latest version from **[Releases](../../releases)**.
 
 FonoCleaner is free and always will be. If it saves you time, you can buy me a coffee:
 
-[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/essereneutro)
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/alessandrogiustiniano)
 
 ## Privacy
 
@@ -51,8 +54,8 @@ Everything happens on your computer. FonoCleaner collects no data and goes onlin
 
 ## Build from source
 
-- **Mac:** open `FonoCleaner 1.0/Progetto Xcode/FonoCleaner.xcodeproj` in Xcode, then Product → Archive. See `FonoCleaner 1.0/COME COMPILARE.txt`.
-- **Windows:** run `FonoCleaner 1.0 Windows/compila.bat` (needs Python 3). See `LEGGIMI_PRIMA.txt`.
+- **Mac:** open `FonoCleaner 1.1/Progetto Xcode/FonoCleaner.xcodeproj` in Xcode, then Product → Archive. See `FonoCleaner 1.1/COME COMPILARE.txt`.
+- **Windows:** run `FonoCleaner 1.1 Windows/compila.bat` (needs Python 3). See `LEGGIMI_PRIMA.txt`.
 
 ## License
 
@@ -65,12 +68,14 @@ Provided as is, without warranty. Back up your files before changing the origina
 
 ## In italiano
 
+Versione attuale: **1.1** – [le novità](CHANGELOG.md).
+
 **Suono**: normalizzazione del loudness (LUFS) senza compressione, con tetto true peak; ricampionamento da 96/192 kHz a 48 o 44.1 kHz con SoX e conversione tra WAV, AIFF, FLAC e ALAC, tag e copertine compresi.
-**Ordine**: pulizia dei file di sistema inutili e rinomina ordinata, con anteprima.
-**Salute**: controllo della libreria, doppioni e file rotti.
+**Ordine**: pulizia dei file di sistema inutili, rinomina ordinata e, novità della 1.1, **Tag**: tiene solo i tag standard e toglie il resto (si possono tenere BPM, tonalità, etichetta e i dati dei programmi DJ), e mette le maiuscole a titolo, artista e album con le regole di Rinomina. L'audio non viene mai toccato.
+**Salute**: controllo della libreria, doppioni e file rotti; dalla 1.1 ricorda i file già controllati e riascolta solo quelli nuovi o cambiati.
 **Avvio veloce**: fa tutto col tuo preset. Italiano e inglese, tema scuro e chiaro.
 
-Gli originali restano intatti: i risultati vanno in una nuova cartella accanto, e prima di modificare i file sul posto l'app chiede sempre conferma.
+Suono e Avvio veloce di base lavorano su una copia. Rinomina e Tag cambiano i file sul posto; prima di togliere i tag l'app chiede sempre conferma.
 
 **Scarica** l'ultima versione da **[Releases](../../releases)**.
 Al primo avvio l'app scarica i suoi strumenti (serve internet una volta). Su Mac, se manca Homebrew, lo installa e macOS chiede la password. L'app non è firmata: la prima volta aprila con clic destro → **Apri** (Mac) o **Ulteriori informazioni → Esegui comunque** (Windows).
@@ -78,4 +83,4 @@ Alcuni antivirus possono segnalare l'app con rilevamenti generici: sono falsi po
 
 Tutto avviene sul tuo computer: FonoCleaner non raccoglie dati.
 
-FonoCleaner è gratis e lo resterà. Se ti è utile, puoi offrirmi un caffè su [Ko-fi](https://ko-fi.com/essereneutro).
+FonoCleaner è gratis e lo resterà. Se ti è utile, puoi offrirmi un caffè su [Ko-fi](https://ko-fi.com/alessandrogiustiniano).
