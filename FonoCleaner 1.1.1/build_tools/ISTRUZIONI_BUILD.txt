@@ -1,0 +1,70 @@
+================================================================================
+  COME COMPILARE FONOCLEANER 1.1.1 (su Mac con Xcode)
+================================================================================
+
+Questa cartella contiene il CODICE dell'app. Per trasformarlo in un'app e in un
+.dmg da distribuire va compilato in Xcode. Chi usa l'app NON deve fare niente di
+tutto questo: scarica solo il .dmg finito.
+
+
+COSA SERVE
+--------------------------------------------------------------------------------
+- Un Mac
+- Xcode (gratis dall'App Store)
+
+
+PASSO 1 — APRI IL PROGETTO
+--------------------------------------------------------------------------------
+Apri  "Progetto Xcode/FonoCleaner.xcodeproj"  con Xcode.
+Il progetto è già pronto: codice, motori (cartella Resources, inclusa da sola),
+icona e impostazioni. La prima volta: Product › Clean Build Folder.
+
+
+PASSO 2 — CONTROLLA LA FIRMA
+--------------------------------------------------------------------------------
+target FonoCleaner › Signing & Capabilities:
+- niente "App Sandbox" (l'app deve poter installare ffmpeg e lanciare i motori);
+- Team = None, Signing Certificate = "Sign to Run Locally".
+Di norma è già così.
+
+
+PASSO 3 — COMPILA ED ESPORTA
+--------------------------------------------------------------------------------
+1. In alto scegli lo schema "FonoCleaner" e "My Mac".
+2. Product › Archive.
+3. Nella finestra Organizer: Distribute App › Custom › Copy App › esporta.
+   Dentro trovi "FonoCleaner.app".
+4. Controlla che sia universale (Intel + Apple Silicon). Nel Terminale:
+       lipo -archs FonoCleaner.app/Contents/MacOS/FonoCleaner
+   deve rispondere:  x86_64 arm64
+
+   (Un semplice Build mette l'app in ~/Library/Developer/Xcode/DerivedData/…,
+    ma in Debug funziona solo sui Mac come il tuo: per distribuire usa Archive.)
+
+
+PASSO 4 — CREA IL DMG
+--------------------------------------------------------------------------------
+1. Copia "FonoCleaner.app" nella cartella "build_tools".
+2. Nel Terminale, dentro "build_tools":
+       bash crea_dmg.sh
+3. Ottieni "FonoCleaner 1.1.1.dmg": è il file da pubblicare nelle Releases di GitHub.
+   Dentro ci sono l'app, il collegamento ad Applicazioni e le due guide.
+
+
+PASSO 5 — PROVA
+--------------------------------------------------------------------------------
+- Apri il .dmg, trascina l'app in Applicazioni, provala.
+- Al primo avvio installa ffmpeg, sox e mutagen (serve internet); se manca
+  Homebrew, macOS chiede la password del Mac.
+- L'app non è firmata: la prima volta si apre con clic destro › Apri
+  (o Impostazioni di Sistema › Privacy e sicurezza › Apri comunque).
+
+
+NOTE
+--------------------------------------------------------------------------------
+- Richiede macOS 13.5 o successivo.
+- Per le prossime versioni: cambia il numero in Xcode (target › General ›
+  Version) e in crea_dmg.sh (VERSIONE=…). L'app mostra da sola la versione.
+- Nessun dato viene inviato online: la rete serve solo per scaricare gli
+  strumenti la prima volta.
+================================================================================

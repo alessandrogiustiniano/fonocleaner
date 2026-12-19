@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FonoCleaner — Capire l'audio / Understanding audio</title>
+<style>
+  :root{
+    --bg:#15120f; --card:#1e1a17; --card2:#26201c;
+    --txt:#f0e9e1; --dim:#a89e94; --faint:#7d7369;
+    --accent:#cfa679; --accent2:#e0906f; --danger:#dc7f8a; --blu:#9fa7dc;
+    --line:rgba(255,255,255,.06);
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#f4eee6; --card:#fcf9f4; --card2:#efe7dc;
+      --txt:#2a211b; --dim:#62574d; --faint:#8f8478;
+      --accent:#946639; --accent2:#b85c3c; --danger:#b4536a; --blu:#5a68b0;
+      --line:rgba(0,0,0,.08);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    line-height:1.7;padding:0 16px}
+  .wrap{max-width:720px;margin:0 auto;padding:40px 0 80px}
+  .hero{display:flex;align-items:center;gap:18px;margin-bottom:10px}
+  .logo{width:60px;height:60px;border-radius:16px;flex-shrink:0;display:block;
+    box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  h1{font-size:26px;font-weight:800;letter-spacing:-.5px}
+  .sub{color:var(--dim);font-size:14px;margin-top:2px}
+  .intro{color:var(--dim);font-size:15px;margin:18px 0 8px}
+  h2{font-size:19px;font-weight:700;margin:40px 0 6px;
+    display:flex;align-items:center;gap:10px}
+  h2 .ic{width:30px;height:30px;border-radius:9px;flex-shrink:0;
+    background:var(--card2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:16px}
+  .lead{color:var(--accent);font-size:14px;font-weight:600;margin:0 0 10px 40px}
+  p{color:var(--dim);font-size:14.5px;margin:10px 0}
+  b{color:var(--txt)}
+  .analogy{background:linear-gradient(135deg,rgba(207,166,121,.09),rgba(207,166,121,.03));
+    border:1px solid rgba(207,166,121,.22);border-radius:12px;padding:15px 18px;margin:14px 0}
+  .analogy .t{font-size:12px;font-weight:700;letter-spacing:.5px;color:var(--accent);
+    text-transform:uppercase;margin-bottom:5px}
+  .analogy p{color:var(--txt);margin:3px 0;font-size:14px}
+  .key{background:var(--card2);border-left:3px solid var(--accent2);
+    border-radius:0 8px 8px 0;padding:12px 16px;margin:14px 0;font-size:14px}
+  .key b{color:var(--accent2)}
+  code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px;
+    background:var(--card2);padding:1px 6px;border-radius:5px;color:var(--accent)}
+  .viz{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;
+    background:var(--card2);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;margin:14px 0;color:var(--dim);line-height:1.5;
+    overflow-x:auto;white-space:pre}
+  .viz .hi{color:var(--accent)}
+  .viz .dn{color:var(--danger)}
+  .tldr{background:var(--card);border:1px dashed var(--line);border-radius:12px;
+    padding:16px 20px;margin:18px 0 8px}
+  .tldr .t{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--faint);
+    text-transform:uppercase;margin-bottom:6px}
+  .tldr p{margin:0;color:var(--txt);font-size:14px}
+  .foot{margin-top:54px;padding-top:22px;border-top:1px solid var(--line);
+    color:var(--faint);font-size:12px;text-align:center}
+  .langbar{display:flex;gap:6px;justify-content:flex-end;margin-bottom:10px}
+  .langbar button{font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+    border:1px solid var(--line);background:var(--card2);color:var(--dim);
+    border-radius:8px;padding:5px 12px}
+  .langbar button.on{background:var(--blu);color:#fff;border-color:transparent}
+  .L{display:none}
+  .L.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="langbar">
+    <button id="b-it" class="on" onclick="setLang('it')">Italiano</button>
+    <button id="b-en" onclick="setLang('en')">English</button>
+  </div>
+
+  <div class="hero">
+    <img class="logo" src="data:image/png;base64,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" alt="FonoCleaner">
+    <div>
+      <h1 class="L it show">Capire l'audio</h1>
+      <h1 class="L en">Understanding audio</h1>
+      <div class="sub L it show">LUFS, true peak, crest factor · spiegati senza tecnicismi</div>
+      <div class="sub L en">LUFS, true peak, crest factor · explained without jargon</div>
+    </div>
+  </div>
+
+<!-- ======================= ITALIANO ======================= -->
+<div class="L it show">
+
+  <p class="intro">Cosa fa FonoCleaner al suono e perché i valori consigliati sono quelli.</p>
+
+  <h2>Volume e loudness</h2>
+  <p>Il <b>picco</b> è l'istante più forte di un brano. La <b>loudness</b> è quanto forte lo percepiamo nel
+  complesso. Due brani con lo stesso picco possono suonare molto diversi: per questo FonoCleaner misura la loudness,
+  non il picco.</p>
+  <div class="analogy">
+    <div class="t">Un esempio</div>
+    <p>Una persona urla una parola e poi tace; un'altra parla a voce piena senza pause. Il picco più alto è della
+    prima, ma sembra più forte la seconda.</p>
+  </div>
+
+  <h2>LUFS</h2>
+  <p>È l'unità della loudness. Più il numero è vicino a zero, più il brano suona forte.</p>
+  <div class="viz">brano piano          brano "normale"        brano loudness-war
+  -24 LUFS              -16 LUFS               -8 LUFS
+     │                     │                      │
+  <span class="hi">▁▁▁▂▂▁▁</span>            <span class="hi">▃▄▅▄▃▄▅▄▃</span>              <span class="dn">███████████</span></div>
+  <div class="key"><b>Nell'app:</b> <code>Target LUFS</code> è il livello a cui arrivano tutti i brani.
+  <b>-16</b> è il livello di Apple Music: comodo all'ascolto senza penalizzare i brani dinamici.</div>
+
+  <h2>True peak e ceiling</h2>
+  <p>Nel digitale il massimo è 0. Se l'onda lo supera, il suono si tronca e distorce (<b>clipping</b>). Il
+  <b>true peak</b>, in <code>dBTP</code>, è il punto più alto dell'onda, compresi i picchi che nascono tra un campione
+  e l'altro quando l'impianto ricostruisce il segnale (<b>inter-sample peak</b>).</p>
+  <div class="key"><b>Nell'app:</b> <code>Ceiling</code> è il limite che nessun brano supera. <b>-1.0 dBTP</b> lascia
+  il margine per gli inter-sample peak.</div>
+
+  <h2>Crest factor</h2>
+  <p>È la distanza tra i picchi e la media. Un brano con crest factor alto alterna momenti forti e piani; uno con
+  crest factor basso è sempre al massimo.</p>
+  <div class="viz"><span class="hi">crest factor alto</span>   <span class="hi">▁▂▇▃▁▂█▅▂▁▃▇▂▁</span>
+<span class="dn">crest factor basso</span>  <span class="dn">▇███▇███▇███▇█</span></div>
+  <div class="key"><b>FonoCleaner non cambia il crest factor:</b> alza o abbassa tutto il brano della stessa quantità,
+  quindi la dinamica resta quella originale. È la differenza tra normalizzare e comprimere.</div>
+
+  <h2>Loudness war</h2>
+  <p>Per anni molte produzioni sono state compresse per suonare più forti, a scapito della dinamica. Accanto a
+  loro i dischi più dinamici sembrano piani.</p>
+  <div class="key">FonoCleaner porta tutti allo stesso livello percepito senza comprimere: un disco del 1995 e uno del
+  2024 arrivano allo stesso LUFS, e il primo conserva la sua dinamica.</div>
+
+  <h2>Bilanciamento sinistra/destra</h2>
+  <p>Nei rip da vinile un canale può risultare un po' più basso dell'altro. FonoCleaner lo corregge solo se la
+  differenza è piccola: una differenza grande può essere voluta.</p>
+  <div class="key"><b>Nell'app:</b> <code>Correggi L/R</code> accende la funzione; <code>Soglia L/R</code> fissa il
+  margine (consigliato <b>1.5 dB</b>).</div>
+
+  <h2>In breve</h2>
+  <div class="tldr">
+    <p><b>LUFS</b>: quanto forte suona un brano. <b>True peak</b>: quanto è vicino alla distorsione.
+    <b>Crest factor</b>: la dinamica. FonoCleaner porta tutti i brani allo stesso LUFS, sotto il ceiling, senza toccare
+    la dinamica.</p>
+  </div>
+
+  <div class="foot">FonoCleaner · per installazione e uso vedi il <b>Readme</b>.</div>
+</div>
+
+<!-- ======================= ENGLISH ======================= -->
+<div class="L en">
+
+  <p class="intro">What FonoCleaner does to the sound and why the recommended values are what they are.</p>
+
+  <h2>Volume and loudness</h2>
+  <p>The <b>peak</b> is the loudest instant of a track. <b>Loudness</b> is how loud we perceive it overall. Two
+  tracks with the same peak can sound very different: that's why FonoCleaner measures loudness, not peaks.</p>
+  <div class="analogy">
+    <div class="t">An example</div>
+    <p>One person shouts a single word and then stays quiet; another speaks at full voice without pauses. The
+    first has the higher peak, but the second sounds louder.</p>
+  </div>
+
+  <h2>LUFS</h2>
+  <p>The unit of loudness. The closer the number is to zero, the louder the track sounds.</p>
+  <div class="viz">quiet track          "normal" track         loudness-war track
+  -24 LUFS              -16 LUFS               -8 LUFS
+     │                     │                      │
+  <span class="hi">▁▁▁▂▂▁▁</span>            <span class="hi">▃▄▅▄▃▄▅▄▃</span>              <span class="dn">███████████</span></div>
+  <div class="key"><b>In the app:</b> <code>Target LUFS</code> is the level every track is brought to.
+  <b>-16</b> is the Apple Music level: comfortable to listen to without penalizing dynamic tracks.</div>
+
+  <h2>True peak and ceiling</h2>
+  <p>In digital audio the maximum is 0. If the wave goes over it, the sound is cut off and distorts
+  (<b>clipping</b>). <b>True peak</b>, in <code>dBTP</code>, is the highest point of the wave, including the peaks that
+  appear between samples when the playback system rebuilds the signal (<b>inter-sample peaks</b>).</p>
+  <div class="key"><b>In the app:</b> <code>Ceiling</code> is the limit no track goes over. <b>-1.0 dBTP</b> leaves room
+  for inter-sample peaks.</div>
+
+  <h2>Crest factor</h2>
+  <p>The distance between the peaks and the average. A track with a high crest factor moves between loud and quiet
+  moments; one with a low crest factor is always at full level.</p>
+  <div class="viz"><span class="hi">high crest factor</span>   <span class="hi">▁▂▇▃▁▂█▅▂▁▃▇▂▁</span>
+<span class="dn">low crest factor</span>    <span class="dn">▇███▇███▇███▇█</span></div>
+  <div class="key"><b>FonoCleaner doesn't change the crest factor:</b> it raises or lowers the whole track by the same
+  amount, so the dynamics stay as they were. That's the difference between normalizing and compressing.</div>
+
+  <h2>Loudness war</h2>
+  <p>For years many productions were compressed to sound louder, at the expense of dynamics. Next to them, more
+  dynamic records sound quiet.</p>
+  <div class="key">FonoCleaner brings every track to the same perceived level without compressing: a 1995 record and a
+  2024 one reach the same LUFS, and the first keeps its dynamics.</div>
+
+  <h2>Left/right balance</h2>
+  <p>In vinyl rips one channel can end up slightly lower than the other. FonoCleaner corrects it only when the
+  difference is small: a large one may be intentional.</p>
+  <div class="key"><b>In the app:</b> <code>Fix L/R</code> turns it on; <code>L/R threshold</code> sets the margin
+  (recommended <b>1.5 dB</b>).</div>
+
+  <h2>In short</h2>
+  <div class="tldr">
+    <p><b>LUFS</b>: how loud a track sounds. <b>True peak</b>: how close it is to distortion. <b>Crest factor</b>:
+    the dynamics. FonoCleaner brings every track to the same LUFS, under the ceiling, without touching the dynamics.</p>
+  </div>
+
+  <div class="foot">FonoCleaner · for installation and use see the <b>Readme</b>.</div>
+</div>
+
+</div>
+
+<script>
+  function setLang(l){
+    document.querySelectorAll('.L').forEach(function(e){
+      e.classList.toggle('show', e.classList.contains(l));
+    });
+    document.getElementById('b-it').classList.toggle('on', l==='it');
+    document.getElementById('b-en').classList.toggle('on', l==='en');
+    document.documentElement.lang = l;
+    try{ localStorage.setItem('fonocleaner_lang', l); }catch(e){}
+  }
+  try{
+    var saved = localStorage.getItem('fonocleaner_lang');
+    if(saved){ setLang(saved); }
+  }catch(e){}
+</script>
+</body>
+</html>

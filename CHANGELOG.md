@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1
+
+**Fixed**
+- **Normalize on Mac:** with very long file or folder names (common in classical music) it stopped after a few hundred files without any error. Now it processes every file, and if a run ever ends early it says so in the log.
+- **Normalize on a copy** (Mac and Windows): files are written to a temporary file and renamed only when finished, so an interrupted run can no longer leave a cut-off file that the next run would skip as already done.
+
+**Changed**
+- New logo: the brush head is narrower and rounder, closer to a real neck duster.
+
 ## 1.1
 
 **New**
@@ -27,6 +36,11 @@ First public release: Normalize, Resample and convert, Cleanup, Rename, Health (
 ---
 
 ## Novità
+
+### 1.1.1
+- **Corretto Normalizza su Mac**: con nomi di file o cartelle molto lunghi (frequenti nella musica classica) si fermava dopo qualche centinaio di file senza errori. Ora li elabora tutti, e se un'elaborazione finisse prima del previsto lo scrive nel registro.
+- **Corretto Normalizza su copia** (Mac e Windows): ogni file viene scritto su un temporaneo e rinominato solo a lavoro finito. Un'interruzione non può più lasciare un file troncato che la volta dopo verrebbe saltato come già fatto.
+- **Nuovo logo**: il pelo del pennello è più stretto e più bombato, più vicino a un vero pennello da barbiere.
 
 ### 1.1
 - **Ordine › Tag**: tiene solo i tag standard (titolo, artista, album, artista album, anno, genere, traccia, disco, commento, raggruppamento, compositore, encoder, copertina) e toglie il resto: URL, ID dei servizi online, ReplayGain, testi, campi personalizzati. L'audio non viene mai toccato.

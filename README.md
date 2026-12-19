@@ -3,7 +3,7 @@
 **Free, open-source app for Mac and Windows to care for lossless music libraries.**
 App gratuita e open source per Mac e Windows per curare librerie musicali lossless. *(Italiano più sotto.)*
 
-Current version: **1.1** – see [what's new](CHANGELOG.md).
+Current version: **1.1.1** – see [what's new](CHANGELOG.md).
 
 ---
 
@@ -54,8 +54,8 @@ Everything happens on your computer. FonoCleaner collects no data and goes onlin
 
 ## Build from source
 
-- **Mac:** open `FonoCleaner 1.1/Progetto Xcode/FonoCleaner.xcodeproj` in Xcode, then Product → Archive. See `FonoCleaner 1.1/COME COMPILARE.txt`.
-- **Windows:** run `FonoCleaner 1.1 Windows/compila.bat` (needs Python 3). See `LEGGIMI_PRIMA.txt`.
+- **Mac:** open `FonoCleaner 1.1.1/Progetto Xcode/FonoCleaner.xcodeproj` in Xcode, then Product → Archive. See `FonoCleaner 1.1.1/COME COMPILARE.txt`.
+- **Windows:** run `FonoCleaner 1.1.1 Windows/compila.bat` (needs Python 3). See `LEGGIMI_PRIMA.txt`.
 
 ## License
 
@@ -68,7 +68,7 @@ Provided as is, without warranty. Back up your files before changing the origina
 
 ## In italiano
 
-Versione attuale: **1.1** – [le novità](CHANGELOG.md).
+Versione attuale: **1.1.1** – [le novità](CHANGELOG.md).
 
 **Suono**: normalizzazione del loudness (LUFS) senza compressione, con tetto true peak; ricampionamento da 96/192 kHz a 48 o 44.1 kHz con SoX e conversione tra WAV, AIFF, FLAC e ALAC, tag e copertine compresi.
 **Ordine**: pulizia dei file di sistema inutili, rinomina ordinata e, novità della 1.1, **Tag**: tiene solo i tag standard e toglie il resto (si possono tenere BPM, tonalità, etichetta e i dati dei programmi DJ: Serato, Traktor, Mixed In Key), e mette le maiuscole a titolo, artista e album con le regole di Rinomina. L'audio non viene mai toccato.
