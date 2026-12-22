@@ -2596,7 +2596,7 @@ class FonoCleaner(tk.Tk):
             return False
         inplace = self.v["normInplace"].get() if inplace is None else inplace
         if not dry and not inplace and not self.avvio_in_corso and not self._spazio_ok_per(self.folder):
-            if not self.chiedi(self.L("confirm.overwrite.title"), self.L("avv.spazio.no"),
+            if not self.chiedi(self.L("confirm.overwrite.title"), self._testo_spazio(self.folder),
                                self.L("confirm.yes"), self.L("confirm.no"), pericolo=True):
                 return False
         self._inizia("normalizza", dry)
@@ -2644,6 +2644,15 @@ class FonoCleaner(tk.Tk):
             self._fine(then, msg)
         self.runner.start("normalize", args, riga, fine)
         return True
+
+    def _testo_spazio(self, cartella):
+        """(1.2) "Spazio insufficiente per la copia: servono X, liberi Y…"."""
+        try:
+            serve = sum(f.stat().st_size for f in Path(cartella).rglob("*") if f.is_file())
+            liberi = shutil.disk_usage(Path(cartella).parent).free
+            return self.L("spazio.copia.no", peso(serve), peso(liberi))
+        except Exception:
+            return self.L("avv.spazio.no")
 
     def _spazio_ok_per(self, cartella):
         try:

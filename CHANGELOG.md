@@ -15,6 +15,7 @@
 - **Leftover temporary files** from a forced quit or a crash are removed by the next operation on the same folder.
 - Error messages from the engines are shown in the app's language.
 - The log no longer has the "errors only" box: errors are already counted and highlighted.
+- The "not enough space" warning in Sound appears only under the copy option, only when a copy is actually made, and says what the space is for.
 - Shorter descriptions for Broken files, Paths too long and Fake 24-bit.
 - **Health, cleaner screen:** the progress bar appears right below the block it comes from (check results or Repairs), as in the other screens, with the time left, and comes into view by itself. While an item is being fixed the summary steps aside. Gone: the 100% bar after a check, the "Not checked" line and the repeated details in the check names. In the report, open sections can be collapsed with **Collapse**, and on Mac the section title stays at the top while you scroll.
 - FLAC tags are copied exactly (same field names, upper/lower case and order) by Normalize, Convert and repairs.
@@ -71,6 +72,7 @@ First public release: Normalize, Resample and convert, Cleanup, Rename, Health (
 - **File temporanei rimasti** da una chiusura forzata o da un blocco vengono tolti dall'operazione successiva sulla stessa cartella.
 - I messaggi di errore dei motori compaiono nella lingua dell'app.
 - **Registro:** tolta la spunta "solo errori"; gli errori sono già contati ed evidenziati.
+- L'avviso "spazio insufficiente" in Suono compare solo sotto l'opzione della copia, solo quando la copia si crea davvero, e dice a cosa serve lo spazio.
 - Descrizioni più brevi per File rotti, Percorsi troppo lunghi e Falsi 24 bit.
 - **Salute, schermata più pulita:** la barra di avanzamento compare subito sotto il blocco da cui parte (risultati del controllo o Riparazioni), come nelle altre schede, con il tempo rimanente, e si porta in vista da sola. Mentre si sistema una voce il riepilogo si fa da parte. Tolti: la barra al 100% a controllo finito, la riga "Non controllati" e i dettagli ripetuti nei nomi dei controlli. Nel resoconto le sezioni aperte si richiudono con **Riduci**, e sul Mac il titolo della sezione resta in alto mentre scorri.
 - I tag FLAC vengono copiati esattamente (stessi nomi dei campi, maiuscole e ordine) da Normalizza, Converti e dalle riparazioni.

@@ -618,9 +618,6 @@ struct ContentView: View {
                     Button(model.L("folder.choose")) { pickFolder() }
                         .buttonStyle(SoftButton(color: blu))
                 }
-                if let w = model.spaceWarning {
-                    warnRow(w)
-                }
                 // pulsante per aprire la cartella -NORM nel Finder (a lavoro finito)
                 if model.finished && !model.isDryRun {
                     Button {
@@ -708,10 +705,14 @@ struct ContentView: View {
                     }
                     .toggleStyle(SwitchToggleStyle(tint: Tema.rosso))
                     Text(model.inplace
-                         ? "⚠︎ I file verranno modificati sul posto. Assicurati di avere un backup."
+                         ? model.L("rs.inplace.on")
                          : model.L("norm.inplace.off"))
                         .font(.system(size: 10))
                         .foregroundColor(model.inplace ? Tema.rossoTenue : Tema.ink(0.4))
+                    // (1.2) spazio per la copia -NORM: solo se la copia si crea davvero
+                    if !model.inplace, let w = model.spaceWarning {
+                        warnRow(w)
+                    }
                 }
             }
         }
@@ -728,7 +729,7 @@ struct ContentView: View {
         cardView {
             HStack(spacing: 12) {
                 Button {
-                    model.checkSpace { model.start(dryRun: true) }
+                    model.start(dryRun: true)            // l'anteprima non scrive niente
                 } label: {
                     actionLabel(model.L("act.preview"), "eye", accent2)
                 }
@@ -736,7 +737,8 @@ struct ContentView: View {
                 .disabled(model.folder == nil || model.running || !model.envReady)
 
                 Button {
-                    model.checkSpace { model.start(dryRun: false) }
+                    if model.inplace { model.start(dryRun: false) }
+                    else { model.checkSpace { model.start(dryRun: false) } }
                 } label: {
                     actionLabel(model.L("norm.normalize"), "bolt.fill", accent)
                 }
@@ -859,6 +861,9 @@ struct ContentView: View {
                     Text(model.resampleInplace ? model.L("rs.inplace.on") : model.L("rs.inplace.off"))
                         .font(.system(size: 10))
                         .foregroundColor(model.resampleInplace ? Tema.rossoTenue : Tema.ink(0.4))
+                    if !model.resampleInplace, let w = model.spaceWarning {
+                        warnRow(w)
+                    }
                 }
             }
         }
@@ -2040,6 +2045,8 @@ struct ContentView: View {
         }
         model.folder = url
         model.spaceWarning = nil
+        // (1.2) in Suono l'avviso di spazio compare subito sotto l'opzione della copia
+        if model.schermata == .suono && !model.running { model.checkSpace { } }
         model.verifyResult = nil
         model.nonAudio.removeAll()
         model.finished = false

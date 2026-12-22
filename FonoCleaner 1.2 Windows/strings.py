@@ -841,6 +841,10 @@ T = {
   "Servono circa %@ · liberi %@",
   "Needs about %@ · %@ free"
  ],
+ "spazio.copia.no": [
+  "Spazio insufficiente per la copia: servono circa %@, liberi %@. Libera spazio oppure sovrascrivi gli originali.",
+  "Not enough space for the copy: needs about %@, %@ free. Free some space or overwrite the originals."
+ ],
  "avv.spazio.no": [
   "Spazio insufficiente per la copia.",
   "Not enough space for the copy."

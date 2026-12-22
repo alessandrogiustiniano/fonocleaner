@@ -340,6 +340,8 @@ enum Strings {
                                en: "I create “%@” next to the original and work there. The originals stay untouched."),
         "avv.spazio":     Pair(it: "Servono circa %@ · liberi %@", en: "Needs about %@ · %@ free"),
         "avv.spazio.no":  Pair(it: "Spazio insufficiente per la copia.", en: "Not enough space for the copy."),
+        "spazio.copia.no": Pair(it: "Spazio insufficiente per la copia: servono circa %@, liberi %@. Libera spazio oppure sovrascrivi gli originali.",
+                                en: "Not enough space for the copy: needs about %@, %@ free. Free some space or overwrite the originals."),
         "avv.originali":  Pair(it: "Sugli originali", en: "On the originals"),
         "avv.originali.desc": Pair(it: "⚠︎ I tuoi file verranno modificati direttamente. Scegli questa strada solo se hai un backup.",
                                    en: "⚠︎ Your files will be changed directly. Only choose this if you have a backup."),

@@ -317,11 +317,11 @@ final class AppModel: ObservableObject {
             if line.hasPrefix("SRC_KB ")  { srcKB  = Double(line.dropFirst(7)) ?? 0 }
         }, onEnd: { [weak self] _ in
             guard let self else { return }
-            // serve spazio almeno pari alla sorgente (i duplicati -NORM)
-            if availKB < srcKB {
-                let gbAvail = availKB/1024/1024
-                let gbSrc = srcKB/1024/1024
-                self.spaceWarning = String(format: "Spazio insufficiente: servono ~%.1f GB ma ce ne sono %.1f GB liberi.", gbSrc, gbAvail)
+            // serve spazio almeno pari alla sorgente: vale solo quando si crea una
+            // copia (-NORM o cartella di Converti). L'avviso compare sotto quell'opzione.
+            if availKB > 0 && availKB < srcKB {
+                self.spaceWarning = String(format: self.L("spazio.copia.no"),
+                                           AppModel.peso(Int64(srcKB * 1024)), AppModel.peso(Int64(availKB * 1024)))
             }
             completion()
         })
