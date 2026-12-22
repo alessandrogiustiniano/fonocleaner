@@ -3,7 +3,7 @@
 **Free, open-source app for Mac and Windows to care for lossless music libraries.**
 App gratuita e open source per Mac e Windows per curare librerie musicali lossless. *(Italiano più sotto.)*
 
-Current version: **1.1.1** – see [what's new](CHANGELOG.md).
+Current version: **1.2** – see [what's new](CHANGELOG.md).
 
 ---
 
@@ -21,6 +21,8 @@ Current version: **1.1.1** – see [what's new](CHANGELOG.md).
 **Health**
 - **Check** – what needs fixing in your library. Files already checked and unchanged are not listened to again *(new in 1.1)*, so the next checks are much faster.
 - **Duplicates and broken files** – finds them and can move them to a quarantine folder.
+- **Fake 24-bit** – finds 24-bit files that hold 16-bit audio and can bring them back to 16-bit, freeing space *(new in 1.2)*.
+- **Missing tags** – lists the folders with files that have no title, artist or album *(new in 1.2)*.
 
 **Quick start** runs everything with your preset. Presets can be saved, the app is in Italian and English, with a dark and a light theme.
 
@@ -54,8 +56,8 @@ Everything happens on your computer. FonoCleaner collects no data and goes onlin
 
 ## Build from source
 
-- **Mac:** open `FonoCleaner 1.1.1/Progetto Xcode/FonoCleaner.xcodeproj` in Xcode, then Product → Archive. See `FonoCleaner 1.1.1/COME COMPILARE.txt`.
-- **Windows:** run `FonoCleaner 1.1.1 Windows/compila.bat` (needs Python 3). See `LEGGIMI_PRIMA.txt`.
+- **Mac:** open `FonoCleaner 1.2/Progetto Xcode/FonoCleaner.xcodeproj` in Xcode, then Product → Archive. See `FonoCleaner 1.2/COME COMPILARE.txt`.
+- **Windows:** run `FonoCleaner 1.2 Windows/compila.bat` (needs Python 3). See `LEGGIMI_PRIMA.txt`.
 
 ## License
 
@@ -68,11 +70,11 @@ Provided as is, without warranty. Back up your files before changing the origina
 
 ## In italiano
 
-Versione attuale: **1.1.1** – [le novità](CHANGELOG.md).
+Versione attuale: **1.2** – [le novità](CHANGELOG.md).
 
 **Suono**: normalizzazione del loudness (LUFS) senza compressione, con tetto true peak; ricampionamento da 96/192 kHz a 48 o 44.1 kHz con SoX e conversione tra WAV, AIFF, FLAC e ALAC, tag e copertine compresi.
 **Ordine**: pulizia dei file di sistema inutili, rinomina ordinata e, novità della 1.1, **Tag**: tiene solo i tag standard e toglie il resto (si possono tenere BPM, tonalità, etichetta e i dati dei programmi DJ: Serato, Traktor, Mixed In Key), e mette le maiuscole a titolo, artista e album con le regole di Rinomina. L'audio non viene mai toccato.
-**Salute**: controllo della libreria, doppioni e file rotti; dalla 1.1 ricorda i file già controllati e riascolta solo quelli nuovi o cambiati.
+**Salute**: controllo della libreria, doppioni e file rotti; dalla 1.1 ricorda i file già controllati e riascolta solo quelli nuovi o cambiati; dalla 1.2 trova i falsi 24 bit e li riporta a 16 bit, e segnala le cartelle con tag mancanti.
 **Avvio veloce**: fa tutto col tuo preset. Italiano e inglese, tema scuro e chiaro.
 
 Suono e Avvio veloce di base lavorano su una copia. Rinomina e Tag cambiano i file sul posto; prima di togliere i tag l'app chiede sempre conferma.

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.2
+
+**New**
+- **Health › Fake 24-bit**: now you can check for fake 24-bit files, 24-bit files whose audio has 16-bit resolution. It reads the sample values, so the result is certain, not a guess. **Back to 16-bit** rewrites them in the same format keeping every piece of metadata (tags, covers, DJ data, WAV/AIFF chunks such as INFO, bext, cue and Traktor data, FLAC application and cue sheet blocks): smaller files, same audio. It works on several files at once, using Parallel jobs.
+- **Health › Missing tags** (quick check): files without title, artist or album, listed by folder with what's missing, so a large library doesn't give thousands of lines.
+
+**Changed**
+- **Normalize** keeps each file's bit depth (16 or 24) and writes FLAC at maximum compression (level 8); repairs in Health use level 8 too.
+- **Normalize stops when the disk is full** (Mac and Windows), with a clear message. The file being written is discarded, so nothing is left half-written: free some space and run it again.
+- **Normalize keeps all metadata**, not only tags: WAV/AIFF chunks (bext, cue, Traktor data…) and FLAC application and cue sheet blocks stay as they were.
+- **Convert keeps all metadata when the format stays the same** (WAV → WAV, AIFF → AIFF): bext, cue, Traktor data and markers. When the sample rate changes, markers, loops and the broadcast time reference are moved to the same point of the track. FLAC → FLAC at the same rate keeps application and cue sheet blocks. Between different formats only tags and artwork carry over, as before.
+- **Faster check:** reading the library and looking for fake 24-bit files use several files at once (Parallel jobs).
+- **Leftover temporary files** from a forced quit or a crash are removed by the next operation on the same folder.
+- Error messages from the engines are shown in the app's language.
+- The log no longer has the "errors only" box: errors are already counted and highlighted.
+- Shorter descriptions for Broken files, Paths too long and Fake 24-bit.
+- **Health, cleaner screen:** the progress bar appears right below the block it comes from (check results or Repairs), as in the other screens, with the time left, and comes into view by itself. While an item is being fixed the summary steps aside. Gone: the 100% bar after a check, the "Not checked" line and the repeated details in the check names. In the report, open sections can be collapsed with **Collapse**, and on Mac the section title stays at the top while you scroll.
+- FLAC tags are copied exactly (same field names, upper/lower case and order) by Normalize, Convert and repairs.
+
+**Fixed**
+- **Health on Mac** skipped Fake stereo when Duplicates was not ticked.
+- **Normalize on Mac:** some healthy files gave "FAIL measure" when their tags contained characters that are not valid UTF-8 (common in WAV files tagged by older programs). They are now measured normally.
+
 ## 1.1.1
 
 **Fixed**
@@ -36,6 +59,23 @@ First public release: Normalize, Resample and convert, Cleanup, Rename, Health (
 ---
 
 ## Novità
+
+### 1.2
+- **Nuovo: Salute › Falsi 24 bit.** Adesso si possono verificare i falsi 24 bit: file a 24 bit il cui audio ha la risoluzione di un 16 bit. Legge i valori dei campioni: il risultato è certo, non una stima. **Riporta a 16 bit** li riscrive nello stesso formato conservando tutti i metadati (tag, copertine, dati DJ, chunk WAV/AIFF come INFO, bext, cue e dati Traktor, blocchi FLAC application e cue sheet): file più leggeri, audio uguale. Lavora su più file insieme, secondo Processi paralleli.
+- **Nuovo: Salute › Tag mancanti** (controllo rapido): file senza titolo, artista o album, elencati per cartella con i campi che mancano, così una libreria grande non dà migliaia di righe.
+- **Normalizza** mantiene la profondità di ogni file (16 o 24 bit) e scrive il FLAC alla compressione massima (livello 8); anche le riparazioni di Salute usano il livello 8.
+- **Normalizza si ferma a disco pieno** (Mac e Windows), con un messaggio chiaro. Il file in scrittura viene scartato, quindi niente resta a metà: libera spazio e rilancia.
+- **Normalizza conserva tutti i metadati**, non solo i tag: chunk WAV/AIFF (bext, cue, dati Traktor…) e blocchi FLAC application e cue sheet restano com'erano.
+- **Converti conserva tutti i metadati quando il formato resta lo stesso** (WAV → WAV, AIFF → AIFF): bext, cue, dati Traktor e marker. Se cambia la frequenza, marker, loop e riferimento temporale broadcast vengono spostati nello stesso punto del brano. FLAC → FLAC alla stessa frequenza conserva i blocchi application e cue sheet. Tra formati diversi passano solo tag e copertine, come prima.
+- **Controllo più veloce:** la lettura della libreria e la ricerca dei falsi 24 bit lavorano su più file insieme (Processi paralleli).
+- **File temporanei rimasti** da una chiusura forzata o da un blocco vengono tolti dall'operazione successiva sulla stessa cartella.
+- I messaggi di errore dei motori compaiono nella lingua dell'app.
+- **Registro:** tolta la spunta "solo errori"; gli errori sono già contati ed evidenziati.
+- Descrizioni più brevi per File rotti, Percorsi troppo lunghi e Falsi 24 bit.
+- **Salute, schermata più pulita:** la barra di avanzamento compare subito sotto il blocco da cui parte (risultati del controllo o Riparazioni), come nelle altre schede, con il tempo rimanente, e si porta in vista da sola. Mentre si sistema una voce il riepilogo si fa da parte. Tolti: la barra al 100% a controllo finito, la riga "Non controllati" e i dettagli ripetuti nei nomi dei controlli. Nel resoconto le sezioni aperte si richiudono con **Riduci**, e sul Mac il titolo della sezione resta in alto mentre scorri.
+- I tag FLAC vengono copiati esattamente (stessi nomi dei campi, maiuscole e ordine) da Normalizza, Converti e dalle riparazioni.
+- **Corretto (Mac):** Salute saltava i falsi stereo se non era spuntato anche Doppioni.
+- **Corretto (Mac):** Normalizza dava "FAIL misura" su alcuni file sani con tag contenenti caratteri non validi in UTF-8 (frequente nei WAV taggati con programmi vecchi). Ora vengono misurati normalmente.
 
 ### 1.1.1
 - **Corretto Normalizza su Mac**: con nomi di file o cartelle molto lunghi (frequenti nella musica classica) si fermava dopo qualche centinaio di file senza errori. Ora li elabora tutti, e se un'elaborazione finisse prima del previsto lo scrive nel registro.

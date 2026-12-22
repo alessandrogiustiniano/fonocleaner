@@ -1,0 +1,65 @@
+================================================================================
+  FONOCLEANER 1.2 — progetto Mac
+================================================================================
+
+FonoCleaner è un'app gratuita e open source (GPL-3.0) per curare una libreria
+musicale lossless. Questa cartella contiene il codice della versione Mac.
+
+--------------------------------------------------------------------------------
+  COSA C'È
+--------------------------------------------------------------------------------
+Progetto Xcode/FonoCleaner/           → il codice dell'app
+   *.swift                            → interfaccia (Localization.swift = testi IT/EN)
+   Resources/                         → i motori (Python e shell):
+      engine.sh      normalizzazione loudness (ffmpeg, EBU R128)
+      convert.py     ricampiona e converti (sox, ffmpeg) + tagmap.py (tag e copertine)
+      cleanup.py     pulizia dei file di servizio (cleanup.sh: riserva senza Python)
+      rename.py      rinomina e maiuscole (rename.sh: riserva senza Python)
+      tags.py        pulizia e maiuscole dei tag
+      scan.py        controllo della libreria (Salute)
+      health.py      file rotti, doppioni, falsi stereo, falsi 24 bit; memoria dei file già controllati
+      normtag.py     marcatore dei brani già normalizzati
+      bootstrap.sh   installa Homebrew, ffmpeg, sox e mutagen al primo avvio
+      Credits.html   testo della finestra Informazioni
+   Assets.xcassets/                   → icona dell'app
+
+build_tools/
+   crea_dmg.sh            → crea il .dmg da distribuire
+   ISTRUZIONI_BUILD.txt   → come compilare in Xcode, passo passo
+   LEGGIMI_PROGETTO.txt   → questo file
+
+Guide e risorse/
+   README.html            → guida per chi usa l'app (IT/EN), va nel dmg
+   GUIDA_AUDIO.html       → "Capire l'audio": LUFS, true peak, crest factor (IT/EN)
+   GUIDA_INSTALLER.html   → come creare il dmg (per chi compila)
+   icona.png, icona.svg   → icona
+
+--------------------------------------------------------------------------------
+  L'APP
+--------------------------------------------------------------------------------
+  Suono         Ricampiona e converti · Normalizza
+  Ordine        Pulizia · Rinomina e maiuscole · Tag
+  Salute        controllo della libreria, file rotti, doppioni, dati Traktor;
+                ricorda i file già controllati e riascolta solo i nuovi o cambiati
+  Avvio veloce  tutto in fila col preset, su una copia o sugli originali
+  + preset, italiano/inglese, tema scuro e chiaro
+
+--------------------------------------------------------------------------------
+  COME COMPILARE (riassunto — dettagli in ISTRUZIONI_BUILD.txt)
+--------------------------------------------------------------------------------
+  1. Apri "Progetto Xcode/FonoCleaner.xcodeproj" con Xcode.
+  2. Product › Clean Build Folder, poi Product › Archive.
+  3. Distribute App › Custom › Copy App.
+  4. Copia FonoCleaner.app in build_tools, poi:  bash crea_dmg.sh
+
+--------------------------------------------------------------------------------
+  NOTE TECNICHE
+--------------------------------------------------------------------------------
+- App non firmata: al primo avvio si apre con clic destro › Apri
+  (o Impostazioni di Sistema › Privacy e sicurezza › Apri comunque).
+- Al primo avvio installa da sola ffmpeg, sox e mutagen (serve internet);
+  se manca Homebrew, macOS chiede la password del Mac.
+- Preset e memoria dei controlli: ~/Library/Application Support/FonoCleaner
+  (presets.json, memoria_salute.json).
+- Nessun dato lascia il Mac.
+================================================================================
