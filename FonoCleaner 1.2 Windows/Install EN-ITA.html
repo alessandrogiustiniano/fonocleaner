@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FonoCleaner — Installazione / Installation</title>
+<style>
+  :root{
+    --bg:#15120f; --card:#1e1a17; --card2:#26201c;
+    --txt:#f0e9e1; --dim:#a89e94; --faint:#7d7369;
+    --accent:#cfa679; --accent2:#e0906f; --danger:#dc7f8a; --blu:#9fa7dc;
+    --line:rgba(255,255,255,.06);
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#f4eee6; --card:#fcf9f4; --card2:#efe7dc;
+      --txt:#2a211b; --dim:#62574d; --faint:#8f8478;
+      --accent:#946639; --accent2:#b85c3c; --danger:#b4536a; --blu:#5a68b0;
+      --line:rgba(0,0,0,.08);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    line-height:1.65;padding:0 16px}
+  .wrap{max-width:760px;margin:0 auto;padding:40px 0 80px}
+  .hero{display:flex;align-items:center;gap:18px;margin-bottom:8px}
+  .logo{width:64px;height:64px;border-radius:16px;flex-shrink:0;
+    display:block;object-fit:cover;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  h1{font-size:26px;font-weight:800;letter-spacing:-.5px}
+  .sub{color:var(--dim);font-size:14px;margin-top:2px}
+  h2{font-size:17px;font-weight:700;margin:34px 0 12px;
+    padding-bottom:8px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:9px}
+  h2 .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  h3{font-size:14px;font-weight:700;margin:20px 0 6px;color:var(--txt)}
+  p{color:var(--dim);font-size:14px;margin:8px 0}
+  .card{background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:18px 20px;margin:14px 0}
+  .step{display:flex;gap:14px;margin:14px 0}
+  .num{width:26px;height:26px;border-radius:8px;flex-shrink:0;
+    background:var(--accent);color:#1c1510;font-weight:800;font-size:13px;
+    display:flex;align-items:center;justify-content:center}
+  .step .body{flex:1}
+  code,.cmd{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px}
+  .cmd{display:block;background:var(--card2);border:1px solid var(--line);
+    border-radius:8px;padding:11px 14px;margin:9px 0;color:var(--accent);
+    overflow-x:auto;white-space:pre}
+  .warn{background:rgba(224,144,111,.08);border:1px solid rgba(224,144,111,.25);
+    border-radius:10px;padding:13px 16px;margin:14px 0;font-size:13px;color:var(--txt)}
+  .warn b{color:var(--accent2)}
+  .danger{background:rgba(220,127,138,.08);border-color:rgba(220,127,138,.25)}
+  .danger b{color:var(--danger)}
+  ul{margin:8px 0 8px 4px;list-style:none}
+  li{color:var(--dim);font-size:14px;margin:7px 0;padding-left:22px;position:relative}
+  li::before{content:"";position:absolute;left:4px;top:9px;width:6px;height:6px;
+    border-radius:50%;background:var(--accent);opacity:.6}
+  .tag{display:inline-block;background:var(--card2);border:1px solid var(--line);
+    border-radius:6px;padding:2px 8px;font-size:12px;color:var(--accent);
+    font-family:ui-monospace,monospace;margin:2px}
+  .foot{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);
+    color:var(--faint);font-size:12px;text-align:center}
+  /* selettore lingua */
+  .langbar{display:flex;gap:6px;justify-content:flex-end;margin-bottom:10px}
+  .langbar button{font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+    border:1px solid var(--line);background:var(--card2);color:var(--dim);
+    border-radius:8px;padding:5px 12px}
+  .langbar button.on{background:var(--blu);color:#fff;border-color:transparent}
+  .L{display:none}
+  .L.show{display:block}
+  .ver{font-size:14px;font-weight:600;color:var(--dim);margin-left:4px}
+  .tasti{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+  .tasto{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:9px 14px;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:9px}
+  kbd{font-family:ui-monospace,monospace;font-size:12px;background:var(--card2);
+    border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--accent)}
+  /* niente parola sola sull'ultima riga */
+  p,li,h1,h2,h3,.warn,.sub{text-wrap:pretty}
+  .copia{display:flex;align-items:stretch;gap:8px;margin:10px 0}
+  .copia code{flex:1;display:block;background:var(--card2);border:1px solid var(--line);border-radius:8px;
+    padding:10px 14px;color:var(--accent);overflow-x:auto;white-space:nowrap;user-select:all}
+  .copia button{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border:0;border-radius:8px;
+    padding:0 14px;background:var(--accent);color:#1c1510;white-space:nowrap}
+  /* (1.2) stessa impaginazione per tutte le guide; titoli nel carattere dell'app */
+  body{line-height:1.65}
+  .wrap{max-width:740px}
+  .hero{gap:18px;margin-bottom:10px}
+  .logo{width:64px;height:64px;border-radius:16px}
+  h1,h2,h3{font-family:Baskerville,"Baskerville Old Face",Georgia,serif;font-weight:400;letter-spacing:0}
+  h1{font-size:32px;line-height:1.15}
+  h2{font-size:22px;margin:38px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:17px;margin:22px 0 6px}
+  .sub{font-size:14px}
+  p,li{font-size:14.5px}
+  .warn,.key,.analogy p,.tldr p{font-size:14px}
+  h2 .dot,h2 .ic{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="langbar">
+    <button id="b-it" class="on" onclick="setLang('it')">Italiano</button>
+    <button id="b-en" onclick="setLang('en')">English</button>
+  </div>
+
+  <div class="hero">
+    <img class="logo" src="data:image/png;base64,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PNQilEvlb/3yXPzbBw4cCGD1LwfxrcRcNuDGnn32ICqn9eHvffsfuJ7z9UwmvXZhoYCngaHiqg6O4OXrtxusk0sNlSW07Rihl04kKV6IlFLewEAOKe2z1Sj83YefOvDH4L2vfW35iL/sDGCEvTo0OenARfyf331uXdZzvqqIvpDJpDPFUgXRtEhrBSaxOy+szEh3DySDbUSS53ouwrulUqVCpP+oUqz83qOf+5334Oo9s39/bGqTlw1tG/xG3/QvJr+508+kvqzj+JlMOrUWQqBSDXjbFi1Nd0wEqzONV6720O30YOTa9g60g3Au3EvYJZj85UrlnEPOIaLgmw989iuv4+hr8fOvhquNxTXBuomQBjjRX01+eyTw6ZGY6FM6ju/SFF+XTqd9u/t259TrykIiyLJJZblSCZRy3iFFL3nK/X4lLr3wyNO/w7V9POuv0c27GtrKABZsG+zapZRhBODw4cMezf/NFkV0XVQNNpFyRjXpPinZSRzS/pCAl6lpRaqkSU87pE8p339r7+AN76h9+2rBHBR1PHvsmF4uQ69rAImAhwNnd81NdQkwJhgbjFEnb6mjF7sEamJiQu3atUuN1apY9nby2VcQUraN6l0Ec0wNXztNjx566KGHHnrooYceeuihhx566KGHHnro4W81/j97KlaDstaZTwAAAABJRU5ErkJggg==" alt="FonoCleaner">
+    <div>
+      <h1>FonoCleaner <span class="ver">1.2 · Windows</span></h1>
+      <div class="sub L it show">Prima di aprire l'app</div>
+      <div class="sub L en">Before opening the app</div>
+    </div>
+  </div>
+
+<!-- ======================= ITALIANO ======================= -->
+<div class="L it show">
+
+  <h2><span class="dot"></span>Installazione</h2>
+  <div class="card">
+    <div class="step"><div class="num">1</div><div class="body">
+      <h3 style="margin-top:0">Apri FonoCleaner.exe</h3>
+      <p style="margin:2px 0">Non si installa niente e non serve Python. Puoi tenerlo dove vuoi.</p>
+    </div></div>
+    <div class="step"><div class="num">2</div><div class="body">
+      <h3 style="margin-top:0">Primo avvio</h3>
+      <p style="margin:2px 0">L'app non ha una firma a pagamento, quindi SmartScreen la blocca la prima volta:
+      <b>Ulteriori informazioni</b> → <b>Esegui comunque</b>.</p>
+    </div></div>
+    <div class="step"><div class="num">3</div><div class="body">
+      <h3 style="margin-top:0">Strumenti</h3>
+      <p style="margin:2px 0">Al primo avvio FonoCleaner scarica ffmpeg e sox. Serve internet e qualche minuto.</p>
+    </div></div>
+  </div>
+  <div class="warn">Se il download non parte, di solito è l'antivirus: mettilo in pausa, riapri l'app, poi riattivalo.
+    Gli strumenti stanno in <code>%LOCALAPPDATA%\FonoCleaner\tools</code>. Se non compare "Esegui comunque":
+    tasto destro su FonoCleaner.exe → <b>Proprietà</b> → <b>Sblocca</b> → OK.</div>
+
+  <h2><span class="dot"></span>Poi</h2>
+  <p>La guida completa è dentro l'app, in basso a sinistra: <b>?</b> apre il Leggimi (come si usa),
+  l'icona del <b>libro</b> apre “Capire l'audio” (LUFS, true peak, crest factor).</p>
+  <p>Per aggiornare basta sostituire FonoCleaner.exe: preset e strumenti restano.</p>
+
+  <div class="foot">Gratis e open source: se ti è utile, puoi offrirmi un caffè su <a href="https://ko-fi.com/alessandrogiustiniano">Ko-fi</a> ☕</div>
+</div>
+
+<!-- ======================= ENGLISH ======================= -->
+<div class="L en">
+
+  <h2><span class="dot"></span>Installation</h2>
+  <div class="card">
+    <div class="step"><div class="num">1</div><div class="body">
+      <h3 style="margin-top:0">Open FonoCleaner.exe</h3>
+      <p style="margin:2px 0">Nothing to install, no Python needed. Keep it wherever you like.</p>
+    </div></div>
+    <div class="step"><div class="num">2</div><div class="body">
+      <h3 style="margin-top:0">First launch</h3>
+      <p style="margin:2px 0">The app has no paid signature, so SmartScreen blocks it the first time:
+      <b>More info</b> → <b>Run anyway</b>.</p>
+    </div></div>
+    <div class="step"><div class="num">3</div><div class="body">
+      <h3 style="margin-top:0">Tools</h3>
+      <p style="margin:2px 0">On first launch FonoCleaner downloads ffmpeg and sox. It needs internet and a few minutes.</p>
+    </div></div>
+  </div>
+  <div class="warn">If the download doesn't start, it's usually the antivirus: pause it, reopen the app, then turn it back on.
+    The tools live in <code>%LOCALAPPDATA%\FonoCleaner\tools</code>. If "Run anyway" doesn't appear:
+    right-click FonoCleaner.exe → <b>Properties</b> → <b>Unblock</b> → OK.</div>
+
+  <h2><span class="dot"></span>Then</h2>
+  <p>The full guide is inside the app, bottom left: <b>?</b> opens the Readme (how to use it),
+  the <b>book</b> icon opens “Understanding audio” (LUFS, true peak, crest factor).</p>
+  <p>To update, replace FonoCleaner.exe: presets and tools stay.</p>
+
+  <div class="foot">Free and open source: if it's useful to you, you can buy me a coffee on <a href="https://ko-fi.com/alessandrogiustiniano">Ko-fi</a> ☕</div>
+</div>
+
+</div>
+<script>
+  function setLang(l){
+    document.querySelectorAll('.L').forEach(function(e){
+      e.classList.toggle('show', e.classList.contains(l));
+    });
+    document.getElementById('b-it').classList.toggle('on', l==='it');
+    document.getElementById('b-en').classList.toggle('on', l==='en');
+    document.documentElement.lang = l;
+    try{ localStorage.setItem('fonocleaner_lang', l); }catch(e){}
+  }
+  try{
+    var saved = localStorage.getItem('fonocleaner_lang');
+    if(saved){ setLang(saved); }
+  }catch(e){}
+</script>
+<script>
+  // niente parola sola sull'ultima riga: unisco le ultime due parole di ogni paragrafo
+  (function(){
+    document.querySelectorAll('p, li, .warn, .key, .lead, .intro, h1, h2, h3, .sub, td').forEach(function(el){
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n, last = null;
+      while ((n = w.nextNode())) { if (!n.parentNode.closest('code,pre,kbd,.copia') && /\S\s+\S/.test(n.nodeValue)) last = n; }
+      if (last) last.nodeValue = last.nodeValue.replace(/\s+(\S+\s*)$/, '\u00a0$1');
+    });
+  })();
+  function copia(btn){
+    var testo = btn.previousElementSibling.textContent, fatto = function(){
+      var t = btn.textContent; btn.textContent = btn.dataset.ok; setTimeout(function(){ btn.textContent = t; }, 1500); };
+    if (navigator.clipboard && window.isSecureContext !== false) {
+      navigator.clipboard.writeText(testo).then(fatto, function(){ vecchio(testo); fatto(); });
+    } else { vecchio(testo); fatto(); }
+  }
+  function vecchio(testo){
+    var a = document.createElement('textarea'); a.value = testo; a.style.position = 'fixed'; a.style.opacity = '0';
+    document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch(e) {} a.remove();
+  }
+</script>
+</body>
+</html>

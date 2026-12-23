@@ -34,7 +34,7 @@ USO:
 
 PROTOCOLLO stdout (coerente con gli altri motori):
   TOTAL <n>
-  PROGRESS <fatti> <totali>
+  PROGRESS <fatti> <totali> [gia] [wN]   wN = quota di lavoro già fatta (0–1), per il tempo rimanente
   PAIR <percorsoA> | <percorsoB> | <similarita%>     (doppioni: una coppia trovata)
   BROKEN <percorso>                                  (rotti: file illeggibile)
   MOVED <percorso>                                   (rotti: spostato in quarantena)
@@ -52,9 +52,12 @@ PROTOCOLLO stdout (coerente con gli altri motori):
 Niente file di riepilogo: l'app mostra tutto a schermo. (principio: immediata, per DJ/audiofili)
 """
 import argparse
+import array
 import math
+import operator
 import re
 import os
+import random
 import struct
 import subprocess
 import sys
@@ -233,6 +236,20 @@ def audio_files(base: Path):
 
 
 # ---------------- IMPRONTA ACUSTICA ----------------
+_SEGNO = bytes(0 if i < 128 else 1 for i in range(256))
+
+
+def _uni(x):
+    return x.bit_count() if hasattr(x, "bit_count") else bin(x).count("1")   # bit_count: Python 3.10+
+
+
+def _somma_quadrati(seg):
+    try:
+        return math.sumprod(seg, seg)          # Python 3.12+
+    except AttributeError:
+        return sum(map(operator.mul, seg, seg))
+
+
 def fingerprint(ffmpeg: str, f: Path):
     """
     Decodifica il file a PCM mono 16-bit a FP_RATE Hz e costruisce un'impronta:
@@ -252,7 +269,10 @@ def fingerprint(ffmpeg: str, f: Path):
     if p.returncode != 0 or len(data) < 2 * FP_RATE:   # meno di ~1s: scarto
         return None
     n = len(data) // 2
-    samples = struct.unpack("<%dh" % n, data[:n * 2])
+    samples = array.array("h", data[:n * 2])
+    if sys.byteorder != "little":
+        samples.byteswap()
+    segni = data[1:n * 2:2].translate(_SEGNO)   # 1 byte per campione: 0 se >= 0, 1 se < 0
     dur = n / FP_RATE
     band = max(1, n // FP_BANDS)
     rms = []    # inviluppo di volume per finestra
@@ -262,14 +282,10 @@ def fingerprint(ffmpeg: str, f: Path):
         if not seg:
             rms.append(0.0); zcr.append(0.0)
             continue
-        s = 0
-        crossings = 0
-        prev = seg[0]
-        for v in seg:
-            s += v * v
-            if (v >= 0) != (prev >= 0):
-                crossings += 1
-            prev = v
+        # stessi conti di prima, fatti da Python in C (molto più veloce)
+        s = _somma_quadrati(seg)
+        sg = segni[b * band:(b + 1) * band]
+        crossings = _uni(int.from_bytes(sg[:-1], "big") ^ int.from_bytes(sg[1:], "big")) if len(sg) > 1 else 0
         rms.append((s / len(seg)) ** 0.5)
         zcr.append(crossings / len(seg))   # 0..1, proporzionale alla frequenza
     # normalizzo l'inviluppo di volume (il volume diverso non deve contare)
@@ -294,6 +310,25 @@ def similar(fpA, fpB):
     return min(sim_rms, sim_zcr)
 
 
+class Quota:
+    """(1.2) Quanta parte del lavoro vero è già fatta, da 0 a 1. Serve al tempo rimanente:
+    i file non costano tutti uguale (peso) e quelli già in memoria non costano niente."""
+    def __init__(self, pesi):
+        self.tot, self.fatto = max(1.0, float(sum(pesi))), 0.0
+
+    def passo(self, peso=0):
+        self.fatto += peso
+        return "w%.6f" % min(1.0, self.fatto / self.tot)
+
+
+def _peso(f):
+    """Per chi legge tutto il file il tempo dipende da quanto è grande."""
+    try:
+        return max(1, os.path.getsize(f))
+    except OSError:
+        return 1
+
+
 def run_doppioni(args):
     base = Path(args.dir)
     files = audio_files(base)
@@ -307,21 +342,33 @@ def run_doppioni(args):
         emit(f"MEMO {memo}")
 
     # calcolo le impronte (quelle dei file non cambiati sono in memoria)
-    fps = []   # (path, durata, fp)
+    # più file insieme (come File rotti); l'ordine finale resta quello della cartella
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    ris = [None] * total
     done = 0
-    for f, g in zip(files, gia):
+    for i, g in enumerate(gia):
         if g:
-            r = (g[0], (g[1], g[2]))
-        else:
-            r = fingerprint(args.ffmpeg, f)
+            ris[i] = (g[0], (g[1], g[2]))
+            done += 1
+            emit(f"PROGRESS {done} {total} gia")
+    pesi = {i: _peso(files[i]) for i, g in enumerate(gia) if not g}
+    quota = Quota(pesi.values())
+    emit(f"PROGRESS {done} {total} gia {quota.passo()}")
+    with ThreadPoolExecutor(max_workers=_quanti_insieme(args)) as ex:
+        lavori = {ex.submit(fingerprint, args.ffmpeg, files[i]): i for i, g in enumerate(gia) if not g}
+        for fut in as_completed(lavori):
+            i = lavori[fut]
+            try:
+                r = fut.result()
+            except Exception:
+                r = None
             if r is not None:
                 d0, (a0, b0) = r
-                mem.scrivi(f, "fp", [round(d0, 3), [round(x, 5) for x in a0], [round(x, 5) for x in b0]])
-        done += 1
-        emit(f"PROGRESS {done} {total}")
-        if r is not None:
-            dur, fp = r
-            fps.append((f, dur, fp))
+                mem.scrivi(files[i], "fp", [round(d0, 3), [round(x, 5) for x in a0], [round(x, 5) for x in b0]])
+            ris[i] = r
+            done += 1
+            emit(f"PROGRESS {done} {total} {quota.passo(pesi[i])}")
+    fps = [(f, r[0], r[1]) for f, r in zip(files, ris) if r is not None]   # (path, durata, fp)
     mem.salva()
 
     # confronto a coppie: stessa durata (±2s) e impronta simile (>= soglia)
@@ -422,8 +469,9 @@ def run_rotti(args):
     rotti = 0
     spostati = 0
     done = len(sani)
-    if done:
-        emit(f"PROGRESS {done} {total}")
+    pesi = {f: _peso(f) for f in da_fare}
+    quota = Quota(pesi.values())
+    emit(f"PROGRESS {done} {total} gia {quota.passo()}")     # dalla memoria: non conta nel tempo rimanente
     with ThreadPoolExecutor(max_workers=_quanti_insieme(args)) as ex:
         lavori = {ex.submit(_file_sano, args.ffmpeg, args.ffprobe, f, _rel(base, f)): f for f in da_fare}
         for fut in as_completed(lavori):
@@ -433,7 +481,7 @@ def run_rotti(args):
             except Exception:
                 ok = False
             done += 1
-            emit(f"PROGRESS {done} {total}")
+            emit(f"PROGRESS {done} {total} {quota.passo(pesi[f])}")
             mem.scrivi(f, "ok", True if ok else None)    # i rotti non si ricordano: si ricontrollano sempre
             if not ok:
                 try:
@@ -521,7 +569,7 @@ def _probe(ffprobe, f):
 def _codifica(info):
     c, bits = info["codec"], info["bits"]
     if c == "flac":
-        return ["-c:a", "flac", "-compression_level", "8"] + (
+        return ["-c:a", "flac", "-compression_level", str(FLAC_LIV)] + (
             ["-sample_fmt", "s16"] if bits == 16 else ["-sample_fmt", "s32", "-bits_per_raw_sample", str(bits or 24)])
     if c == "alac":
         return ["-c:a", "alac"] + (
@@ -640,15 +688,8 @@ def run_mono(args):
     memo = sum(1 for f in files if mem.leggi(f, "m") is not None)
     if memo:
         emit(f"MEMO {memo}")
-    trovati = 0
-    for i, f in enumerate(files, 1):
-        gia = mem.leggi(f, "m")
-        if gia is not None:                 # già controllato e non cambiato
-            if gia:
-                emit(f"MONO {_rel(base, f)}")
-                trovati += 1
-            emit(f"PROGRESS {i} {len(files)}")
-            continue
+    def uno(f):
+        """(è falso stereo, misurato davvero) — None se ffmpeg non l'ha letto."""
         try:
             p = subprocess.run([args.ffmpeg, "-hide_banner", "-nostats", "-t", "90", "-i", str(f),
                                 "-map", "0:a:0", "-af", "pan=mono|c0=c0-c1,volumedetect", "-f", "null", "-"],
@@ -663,17 +704,38 @@ def run_mono(args):
                     v = riga.split("max_volume:")[1].strip().split()[0]
                     picco = float("-inf") if v == "-inf" else float(v)
             if p.returncode == 0:
-                mem.scrivi(f, "m", bool(stereo and picco is not None and picco < -90))
-            if p.returncode == 0 and stereo and picco is not None and picco < -90:
-                try:
-                    rel = f.relative_to(base)
-                except ValueError:
-                    rel = f.name
-                emit(f"MONO {rel}")
-                trovati += 1
+                return bool(stereo and picco is not None and picco < -90)
         except Exception:
             pass
-        emit(f"PROGRESS {i} {len(files)}")
+        return None
+
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    trovati = fatti = 0
+    da_fare = []
+    for f in files:
+        gia = mem.leggi(f, "m")
+        if gia is None:
+            da_fare.append(f)
+            continue
+        if gia:                             # già controllato e non cambiato
+            emit(f"MONO {_rel(base, f)}")
+            trovati += 1
+        fatti += 1
+        emit(f"PROGRESS {fatti} {len(files)} gia")
+    quota = Quota([1] * len(da_fare))              # al massimo 90 secondi per file: costano uguale
+    emit(f"PROGRESS {fatti} {len(files)} gia {quota.passo()}")
+    with ThreadPoolExecutor(max_workers=_quanti_insieme(args)) as ex:
+        lavori = {ex.submit(uno, f): f for f in da_fare}
+        for fut in as_completed(lavori):
+            f = lavori[fut]
+            r = fut.result()
+            if r is not None:
+                mem.scrivi(f, "m", r)
+            if r:
+                emit(f"MONO {_rel(base, f)}")
+                trovati += 1
+            fatti += 1
+            emit(f"PROGRESS {fatti} {len(files)} {quota.passo(1)}")
     mem.salva()
     emit(f"DONE {trovati} 0")
     return 0
@@ -740,6 +802,16 @@ def falso24(ffmpeg, f, canali):
     canali = max(1, canali)
     esiti = []
     for c in range(canali):
+        # (1.2) prima guardo un pezzo corto: se già lì i valori diversi sono più di
+        # 65.536 è un 24 bit vero (vale per tutto il file). È il caso più comune
+        # e costa una frazione del calcolo completo, che resta per i casi dubbi.
+        vero = False
+        for quanti in (200_000, 800_000):
+            if len(a) // canali > quanti and len(set(a[c:quanti * canali:canali])) > 65536:
+                vero = True
+                break
+        if vero:
+            return False
         valori = set(a[c::canali])
         # (1.2) un audio a 16 bit usa al massimo 65.536 valori diversi per canale:
         # oltre, è un 24 bit vero e non serve altro calcolo (il caso più comune,
@@ -758,7 +830,22 @@ def falso24(ffmpeg, f, canali):
 
 
 def _info_f24(ffprobe, f):
-    """(candidato, canali): candidato se il file dichiara più di 16 bit."""
+    """(candidato, canali): candidato se il file dichiara più di 16 bit.
+    (1.2) Legge l'intestazione con mutagen (nello stesso processo, veloce);
+    ffprobe solo se mutagen non c'è o non sa dirlo."""
+    try:
+        import mutagen
+        m = mutagen.File(str(f))
+        info = getattr(m, "info", None)
+        bits = int(getattr(info, "bits_per_sample", 0) or 0)
+        ch = int(getattr(info, "channels", 0) or 0)
+        if bits and ch:
+            cod = (getattr(info, "codec", "") or "").lower()
+            if cod and cod not in ("alac",) and not cod.startswith("pcm") and m.__class__.__name__ == "MP4":
+                return False, ch                        # AAC e simili: non lossless
+            return bits > 16, ch
+    except Exception:
+        pass
     try:
         r = subprocess.run([ffprobe, "-v", "error", "-select_streams", "a:0", "-show_entries",
                             "stream=codec_name,sample_fmt,bits_per_raw_sample,bits_per_sample,channels",
@@ -791,51 +878,99 @@ def run_f24(args):
     if memo:
         emit(f"MEMO {memo}")
 
-    def uno(f):
+    # (1.2) due passaggi, così il tempo rimanente è vero. Prima le intestazioni: dicono
+    # quali file sono a 24 bit, cioè quanti sono da analizzare davvero (gli altri no).
+    # Poi l'analisi, in ordine sparso: i 24 bit veri costano meno dei falsi e stanno
+    # raggruppati per cartella; mescolandoli il ritmo è lo stesso dall'inizio alla fine.
+    def intestazione(f):
         gia = mem.leggi(f, F24_MEMO)
         if gia is not None:
-            return f, gia, False
+            return f, gia, 0, True
         cand, ch = _info_f24(args.ffprobe, f)
-        if not cand:
-            return f, False, True
+        return f, None if cand else False, ch, False
+
+    def analizza(f, ch):
         try:
-            r = falso24(args.ffmpeg, f, ch)
+            return falso24(args.ffmpeg, f, ch)
         except Exception:
-            r = None
-        return f, r, r is not None
+            return None
 
     trovati = fatti = 0
+    da_fare = []
     with ThreadPoolExecutor(max_workers=_quanti_insieme(args)) as ex:
-        for fut in as_completed([ex.submit(uno, f) for f in files]):
-            f, r, nuovo = fut.result()
-            if nuovo:
+        for f, r, ch, memo in ex.map(intestazione, files):
+            if r is None:
+                da_fare.append((f, ch))
+                continue
+            if not memo:
                 mem.scrivi(f, F24_MEMO, bool(r))
             if r:
                 emit(f"F24 {_rel(base, f)}")
                 trovati += 1
             fatti += 1
-            emit(f"PROGRESS {fatti} {len(files)}")
+            emit(f"PROGRESS {fatti} {len(files)} gia")
+        random.Random(1).shuffle(da_fare)
+        quota = Quota([1] * len(da_fare))
+        emit(f"PROGRESS {fatti} {len(files)} gia {quota.passo()}")
+        lavori = {ex.submit(analizza, f, ch): f for f, ch in da_fare}
+        for fut in as_completed(lavori):
+            f, r = lavori[fut], fut.result()
+            if r is not None:
+                mem.scrivi(f, F24_MEMO, bool(r))
+            if r:
+                emit(f"F24 {_rel(base, f)}")
+                trovati += 1
+            fatti += 1
+            emit(f"PROGRESS {fatti} {len(files)} {quota.passo(1)}")
     mem.salva()
     emit(f"DONE {trovati} 0")
     return 0
 
 
-def a16(base, rel, ffmpeg, ffprobe):
+def _info_a16(ffprobe, f):
+    """(1.2) Formato, bit e durata per Riporta a 16 bit. Con mutagen, nello stesso
+    processo (un ffprobe per file in meno, conta su migliaia di file); ffprobe
+    solo se mutagen non sa dirlo."""
+    try:
+        import mutagen
+        m = mutagen.File(str(f))
+        i = getattr(m, "info", None)
+        nome = m.__class__.__name__ if m is not None else ""
+        bits = int(getattr(i, "bits_per_sample", 0) or 0)
+        durata = float(getattr(i, "length", 0) or 0)
+        cod = {"FLAC": "flac", "WAVE": "pcm_", "AIFF": "pcm_"}.get(nome, "")
+        if nome == "MP4" and (getattr(i, "codec", "") or "").lower() == "alac":
+            cod = "alac"
+        if cod and bits and durata:
+            return {"codec": cod, "bits": bits, "durata": durata}
+    except Exception:
+        pass
+    return _probe(ffprobe, f)
+
+
+def a16(base, rel, ffmpeg, ffprobe, mem=None, lock=None):
     """Riscrive il file a 16 bit nello stesso formato (FLAC al livello 8),
     con tag e copertina. L'originale viene sostituito solo se la copia è sana
     e dura uguale. Ritorna (True, (byte prima, byte dopo)) o (False, motivo)."""
     src = base / rel
-    info = _probe(ffprobe, src)
+    info = _info_a16(ffprobe, src)
     if not info:
         return False, "non leggibile"
-    # (1.2) doppio controllo: il file deve essere ancora un falso 24 bit
-    # (potrebbe essere cambiato dopo il controllo). Un 24 bit vero non si tocca mai.
-    cand, ch = _info_f24(ffprobe, src)
-    if not cand or falso24(ffmpeg, src, ch) is not True:
-        return False, "non è un falso 24 bit"
+    # (1.2) doppio controllo: il file deve essere ancora un falso 24 bit.
+    # Se la memoria dei controlli dice "falso 24 bit" e il file non è cambiato da
+    # allora (stesso peso e stessa data, al nanosecondo), il controllo è già fatto:
+    # non lo rifaccio. Altrimenti lo ripeto. Un 24 bit vero non si tocca mai.
+    gia = None
+    if mem is not None:
+        with lock:
+            gia = mem.leggi(src, F24_MEMO)
+    if gia is not True:
+        cand, ch = _info_f24(ffprobe, src)
+        if not cand or falso24(ffmpeg, src, ch) is not True:
+            return False, "non è un falso 24 bit"
     c, ext = info["codec"], src.suffix.lower()
     if c == "flac":
-        enc = ["-c:a", "flac", "-compression_level", "8", "-sample_fmt", "s16"]
+        enc = ["-c:a", "flac", "-compression_level", str(FLAC_LIV), "-sample_fmt", "s16"]
     elif c == "alac":
         enc = ["-c:a", "alac", "-sample_fmt", "s16p"]
     elif c.startswith("pcm_"):
@@ -847,12 +982,21 @@ def a16(base, rel, ffmpeg, ffprobe):
     try:
         # niente dither: l'audio sta già su 65.536 livelli, l'arrotondamento
         # resta sotto -96 dBFS (con i file a 16 bit + zeri è esatto)
-        cmd = [ffmpeg, "-nostdin", "-hide_banner", "-nostats", "-v", "error", "-y",
-               "-i", str(src), "-map", "0:a:0", "-vn", "-sn", "-dn",
-               "-af", "aresample=osf=s16", "-map_metadata", "-1"] + enc + [tmp]
+        def codifica(con_meta):
+            # (1.2) FLAC: tag e copertine scritti da ffmpeg nello stesso passaggio, così
+            # dopo li ritocco al loro posto (c'è spazio libero) invece di riscrivere
+            # tutto il file per inserirli: su un disco lento è la parte che pesa di più.
+            meta = (["-map", "0:v?", "-c:v", "copy", "-map_metadata", "0", "-sn", "-dn"] if con_meta
+                    else ["-vn", "-sn", "-dn", "-map_metadata", "-1"])
+            cmd = [ffmpeg, "-nostdin", "-hide_banner", "-nostats", "-v", "error", "-y",
+                   "-i", str(src), "-map", "0:a:0"] + meta + ["-af", "aresample=osf=s16"] + enc + [tmp]
+            return _esegui(cmd, src, rel, 2 * _limite(src), stdout=subprocess.DEVNULL,
+                           stderr=subprocess.PIPE, text=True, errors="replace")
         try:
-            r = _esegui(cmd, src, rel, 2 * _limite(src), stdout=subprocess.DEVNULL,
-                        stderr=subprocess.PIPE, text=True, errors="replace")
+            r = codifica(c == "flac")
+            if c == "flac" and (r.returncode != 0 or not os.path.getsize(tmp)) \
+                    and "No space left" not in (r.stderr or ""):
+                r = codifica(False)                 # copertina strana: senza, i tag li copio dopo
         except subprocess.TimeoutExpired:
             return False, "lettura troppo lenta"
         if r.returncode != 0 or not os.path.getsize(tmp):
@@ -871,21 +1015,25 @@ def a16(base, rel, ffmpeg, ffprobe):
             import tagmap
             if c.startswith("pcm_") and not tagmap.copia_chunk(str(src), tmp):
                 return False, "metadati non copiati"
-            if not tagmap.copia(str(src), tmp):
-                return False, "tag non copiati"
             if c == "flac":
-                tagmap.copia_blocchi_flac(str(src), tmp)
+                # (1.2) un solo salvataggio, al posto dei tag scritti da ffmpeg
+                tagmap.copia_flac_esatta(str(src), tmp)
+            elif not tagmap.copia(str(src), tmp):
+                return False, "tag non copiati"
         except Exception as e:
             if isinstance(e, OSError) and e.errno == 28:
                 return False, A16_PIENO
             return False, "metadati non copiati"
-        nuova = _probe(ffprobe, tmp) or {}
+        nuova = _info_a16(ffprobe, tmp) or {}
         if nuova.get("bits") != 16 or abs(nuova.get("durata", 0) - info["durata"]) > 0.1:
             return False, "copia non uguale all'originale"
         prima = src.stat().st_size
         shutil.copystat(str(src), tmp)
         os.replace(tmp, str(src))
         tmp = None
+        if mem is not None:
+            with lock:
+                mem.scrivi(src, F24_MEMO, False)        # ora è a 16 bit: il controllo non lo riascolta
         return True, (prima, src.stat().st_size)
     finally:
         if tmp and os.path.exists(tmp):
@@ -893,6 +1041,7 @@ def a16(base, rel, ffmpeg, ffprobe):
 
 
 A16_PIENO = "disco pieno"
+FLAC_LIV = 8         # (1.2) compressione FLAC: 8 = file più piccoli, 5 = più veloce; il suono è identico
 
 
 def _pulisci_accanto(base, righe):
@@ -922,9 +1071,13 @@ def run_f24_azione(args):
         emit("ERR elenco non trovato")
         return 1
     _pulisci_accanto(base, righe)
+    mem = _memoria(args) if getattr(args, "memoria", "") else None
     tot = len(righe)
     emit(f"TOTAL {tot}")
     conto = {"ok": 0, "fail": 0, "fatti": 0}
+    pesi = {r: _peso(base / r) for r in righe}
+    quota = Quota(pesi.values())
+    emit(f"PROGRESS 0 {tot} gia {quota.passo()}")
     lock = threading.Lock()
     pieno = threading.Event()
 
@@ -937,7 +1090,7 @@ def run_f24_azione(args):
                 f.resolve().relative_to(base.resolve())      # niente percorsi fuori dalla cartella
                 if not f.is_file():
                     raise FileNotFoundError
-                fatto, x = a16(base, rel, args.ffmpeg, args.ffprobe)
+                fatto, x = a16(base, rel, args.ffmpeg, args.ffprobe, mem, lock)
                 if fatto:
                     esito, riga = True, "A16 %.1f %.1f %s" % (x[0] / 1e6, x[1] / 1e6, rel)
                 else:
@@ -950,10 +1103,12 @@ def run_f24_azione(args):
             conto["ok" if esito else "fail"] += 1
             conto["fatti"] += 1
             emit(riga)
-            emit(f"PROGRESS {conto['fatti']} {tot}")
+            emit(f"PROGRESS {conto['fatti']} {tot} {quota.passo(pesi[rel])}")
 
     with ThreadPoolExecutor(max_workers=_quanti_insieme(args)) as ex:
         list(ex.map(uno, righe))
+    if mem is not None:
+        mem.salva()
     if pieno.is_set():
         emit("ERR PIENO_16")                # testo nella lingua dell'app
     emit(f"DONE {conto['ok']} {conto['fail']}")
@@ -971,9 +1126,12 @@ def main():
     ap.add_argument("--mode-azione", dest="mode_azione", default="quarantena",
                     choices=["quarantena", "cancella", "nessuna", "ripara", "sistema"])
     ap.add_argument("--jobs", type=int, default=0)     # file controllati in parallelo
+    ap.add_argument("--flac", type=int, default=8)     # (1.2) compressione FLAC delle riparazioni: 5 o 8
     ap.add_argument("--memoria", default="")            # (1.1) file della memoria dei controlli
     ap.add_argument("--ricontrolla", action="store_true")   # ascolta tutto, aggiorna la memoria
     args = ap.parse_args()
+    global FLAC_LIV
+    FLAC_LIV = 5 if args.flac == 5 else 8
 
     base = Path(args.dir)
     if not args.dir or not base.is_dir():

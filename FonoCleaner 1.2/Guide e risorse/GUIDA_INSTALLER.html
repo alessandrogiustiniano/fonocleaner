@@ -81,7 +81,7 @@
   solo il <code>.dmg</code> finito.</p>
 
   <div class="ok">
-    <b>In breve:</b> crei un progetto in Xcode, ci metti dentro i file del pacchetto,
+    <b>In breve:</b> apri il progetto già pronto in Xcode,
     premi "Archive" per ottenere <code>FonoCleaner.app</code>, poi lanci uno script che
     la impacchetta in <code>FonoCleaner.dmg</code>. Sotto, passo per passo.
   </div>
@@ -90,7 +90,7 @@
   <ul>
     <li>Un Mac</li>
     <li><b>Xcode</b> installato (gratis dall'App Store, è grande ~15 GB)</li>
-    <li>Il pacchetto <code>FonoCleaner_App_Sorgente.zip</code> scompattato</li>
+    <li>La cartella <code>FonoCleaner 1.2</code> (Mac) del pacchetto</li>
   </ul>
   <p>Xcode serve <b>solo a te e solo per compilare</b>. Chi usa l'app non ne ha bisogno.</p>
 
@@ -126,7 +126,7 @@
       cartella e lancia:</p>
       <code class="cmd">bash crea_dmg.sh</code>
       <p style="margin:2px 0">Ottieni <code>FonoCleaner 1.2.dmg</code>: è il file da distribuire.
-      Dentro ci sono già l'app, il collegamento ad Applicazioni e i due Leggimi.</p>
+      Dentro ci sono già l'app, il collegamento ad Applicazioni e “Install EN-ITA.html”.</p>
     </div></div>
 
   </div>
@@ -135,7 +135,7 @@
   <ul>
     <li>Apri il <code>.dmg</code>, trascina l'app in Applicazioni, provala sul tuo Mac.</li>
     <li>Al primo avvio installerà ffmpeg, sox e mutagen (serve internet); se manca Homebrew, macOS chiede la password.</li>
-    <li>Il <code>.dmg</code> va nelle Releases di GitHub. Il Leggimi spiega lo sblocco al
+    <li>Il <code>.dmg</code> va nelle Releases di GitHub. “Install EN-ITA.html” spiega lo sblocco al
       primo avvio (clic destro › Apri, o il comando <code>xattr</code>): l'app non è
       firmata con un account Apple a pagamento.</li>
   </ul>

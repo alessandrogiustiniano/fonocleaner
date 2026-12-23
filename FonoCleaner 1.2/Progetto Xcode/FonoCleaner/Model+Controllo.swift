@@ -72,7 +72,8 @@ extension AppModel {
         let dir = supporto.appendingPathComponent("FonoCleaner", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("memoria_salute.json").path
-        return ["--memoria", file] + (ctlMemoria ? [] : ["--ricontrolla"])
+        // (1.2) compressione FLAC per Riporta a 16 bit e Correggi (8 o 5)
+        return ["--memoria", file, "--flac", String(flacLivello)] + (ctlMemoria ? [] : ["--ricontrolla"])
     }
 
     /// Riga "MEMO n" dei motori Salute: quanti file non sono stati riascoltati.
@@ -117,6 +118,7 @@ extension AppModel {
         }
         ctrlAnnullato = false
         ctrlInCorso = true
+        ctrlStimaFase = ""
         ctrlProgress = 0
         ctrlFase = L("ctl.fase.scan")
         calcolaFasi()
@@ -302,7 +304,8 @@ extension AppModel {
         coppieDoppioni.removeAll()
         controlloRunner.runCommand(executable: pyPath,
             args: [h, "--mode", "doppioni", "--dir", base.path,
-                   "--ffmpeg", ffmpegPath, "--ffprobe", ffprobePath] + memoriaSaluteArgs(),
+                   "--ffmpeg", ffmpegPath, "--ffprobe", ffprobePath,
+                   "--jobs", String(Int(ctlJobs))] + memoriaSaluteArgs(),
             onLine: { [weak self] line in
                 if let m = AppModel.memoDa(line) { d.memo = max(d.memo, m) }
                 if line.hasPrefix("PAIR ") {
@@ -332,7 +335,8 @@ extension AppModel {
         ctrlProgress = ctrlFasi["mono"]?.0 ?? ctrlProgress
         var lista: [String] = []
         controlloRunner.runCommand(executable: pyPath,
-            args: [h, "--mode", "mono", "--dir", base.path, "--ffmpeg", ffmpegPath] + memoriaSaluteArgs(),
+            args: [h, "--mode", "mono", "--dir", base.path, "--ffmpeg", ffmpegPath,
+                   "--jobs", String(Int(ctlJobs))] + memoriaSaluteArgs(),
             onLine: { [weak self] line in
                 if let m = AppModel.memoDa(line) { d.memo = max(d.memo, m) }
                 if line.hasPrefix("MONO ") { lista.append(String(line.dropFirst(5))) }
@@ -381,7 +385,7 @@ extension AppModel {
         var prima = 0.0, dopo = 0.0
         opSalute(L("f24.titolo"),
                  args: [h, "--mode", "f24-azione", "--dir", base.path, "--lista", lista.path,
-                        "--ffmpeg", ffmpegPath, "--ffprobe", ffprobePath, "--jobs", String(Int(ctlJobs))],
+                        "--ffmpeg", ffmpegPath, "--ffprobe", ffprobePath, "--jobs", String(Int(ctlJobs))] + memoriaSaluteArgs(),
                  onLine: { [weak self] line in
                      guard let self else { return }
                      if line.hasPrefix("A16 ") {
@@ -428,7 +432,7 @@ extension AppModel {
                 let q = line.dropFirst(9).split(separator: " ")
                 if q.count >= 2, let n = Int(q[0]), let tt = Int(q[1]), tt > 0 {
                     self.doneCount = n; self.totalCount = tt; self.progress = Double(n) / Double(tt)
-                    self.stimaPasso(n, tt)
+                    self.stimaPasso(n, tt, quota: StimaTempo.quota(q))
                 }
             } else if line.hasPrefix("PULITI ") {
                 self.addLog(String(format: self.L("log.puliti"), Int(line.dropFirst(7)) ?? 0))
@@ -485,7 +489,7 @@ extension AppModel {
     @discardableResult
     func rigaRipara(_ line: String) -> String? {
         if line.hasPrefix("BROKEN ") {
-            addLog("rotto: " + String(line.dropFirst(7)))
+            addLog(T("rotto: ", "broken: ") + String(line.dropFirst(7)))
         } else if line.hasPrefix("LENTO ") {
             addLog(String(format: L("log.lento"), String(line.dropFirst(6))))
         } else if line.hasPrefix("RIPARATO ") {
@@ -585,9 +589,16 @@ extension AppModel {
         guard p.count >= 3, let n = Int(p[1]), let t = Int(p[2]), t > 0 else { return }
         let (da, a) = ctrlFasi[fase] ?? (0, 1)
         ctrlProgress = da + (a - da) * (Double(n) / Double(t))
+        // (1.2) tempo rimanente della fase: si riparte a ogni fase nuova;
+        // i file presi dalla memoria ("gia") non contano nel ritmo
+        if fase != ctrlStimaFase {
+            ctrlStima = StimaTempo(); ctrlStima.parti(); ctrlStimaFase = fase
+        }
+        ctrlStima.passo(fatti: n, totali: t, categoria: p.count >= 4 ? String(p[3]) : nil,
+                        quota: StimaTempo.quota(p))
         if let e = etichetta {
             let pulita = e.trimmingCharacters(in: CharacterSet(charactersIn: "…. "))
-            ctrlFase = "\(pulita) (\(n) / \(t) file)"
+            ctrlFase = "\(pulita) (\(n) / \(t) " + T("file", "files") + ")"
         }
     }
 

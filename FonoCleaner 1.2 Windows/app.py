@@ -90,6 +90,7 @@ if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--engine":
 #  INTERFACCIA
 # ════════════════════════════════════════════════════════════════════════════
 import tkinter as tk                                   # noqa: E402
+from passi import passi as _passi                       # noqa: E402  (1.2) testi di "Come funziona"
 from tkinter import ttk, filedialog                    # noqa: E402
 from strings import L                                  # noqa: E402
 
@@ -97,8 +98,10 @@ from strings import L                                  # noqa: E402
 # Il chiaro non è il negativo dello scuro: fondi avorio caldi, testo prugna quasi nero
 # e gli stessi colori più profondi (i pastello su fondo chiaro non si leggerebbero).
 TEMI = {
-    "scuro": dict(BG="#15120f", BG2="#0e0c0a", CARD="#1e1a17", CARD_HI="#2a2420", BORDER="#362f29", FG="#f0e9e1", MUTED="#a89e94", FAINT="#7d7369", ACCENT="#cfa679", AMBRA="#e0906f", BLU="#9fa7dc", ROSSO="#dc7f8a", VIOLA="#b4a3d9", SCURO="#1c1510", LOG_BG="#0e0c0a", LOG_FG="#bdb2a8"),
-    "chiaro": dict(BG="#f4eee6", BG2="#eae2d7", CARD="#fcf9f4", CARD_HI="#efe7dc", BORDER="#ddd2c4", FG="#2a211b", MUTED="#62574d", FAINT="#8f8478", ACCENT="#946639", AMBRA="#b85c3c", BLU="#5866b0", ROSSO="#b4536a", VIOLA="#7a63b0", SCURO="#fdfaf5", LOG_BG="#efe7dc", LOG_FG="#4d4239"),
+    "scuro": dict(BG="#262321", BG2="#1e1b19", CARD="#312d2a", CARD_HI="#3b3632", BORDER="#46403b", FG="#eee9e3", MUTED="#aba196", FAINT="#a0968c",
+                  S_SUONO="#a8743f", S_ORDINE="#5e6ca3", S_SALUTE="#c8643a", S_AVVIO="#4f8079", ACCENT="#cfa679", AMBRA="#e0906f", BLU="#9fa7dc", ROSSO="#dc7f8a", VIOLA="#b4a3d9", VERDE="#5e9e95", SCURO="#1c1510", LOG_BG="#0e0c0a", LOG_FG="#bdb2a8"),
+    "chiaro": dict(BG="#e7e0d6", BG2="#dcd3c6", CARD="#f6f2ec", CARD_HI="#ebe4da", BORDER="#d2c7b8", FG="#2b231d", MUTED="#6c6056", FAINT="#776c61",
+                   S_SUONO="#8a5a30", S_ORDINE="#36446e", S_SALUTE="#b0502e", S_AVVIO="#2f5a55", ACCENT="#946639", AMBRA="#b85c3c", BLU="#5866b0", ROSSO="#b4536a", VIOLA="#7a63b0", VERDE="#3f7d74", SCURO="#fdfaf5", LOG_BG="#efe7dc", LOG_FG="#4d4239"),
 }
 # SCURO = testo sopra i pulsanti pieni di colore (scuro sul tema scuro, chiaro sul chiaro)
 TEMA = "scuro"
@@ -167,20 +170,65 @@ if S != 1.0:
 
 IS_WIN = os.name == "nt"
 F_UI = "Segoe UI" if IS_WIN else "DejaVu Sans"
-F_SERIF = "Georgia" if IS_WIN else "DejaVu Serif"
+F_SERIF = "Georgia" if IS_WIN else "DejaVu Serif"   # (1.2) poi Baskerville, se c'è: vedi scegli_serif()
 F_MONO = "Consolas" if IS_WIN else "DejaVu Sans Mono"
 
 
 def logo_file():
-    """logo.png (52 px) o la versione più grande adatta alla scala dello schermo."""
+    """logo.png (56 px, come in Teca) o la versione più grande adatta alla scala dello schermo."""
     for f, soglia in (("logo_200.png", 1.75), ("logo_150.png", 1.4), ("logo_125.png", 1.15)):
         if S >= soglia and (base_path() / f).exists():
             return base_path() / f
     return base_path() / "logo.png"
 
 
+K = 1.0          # (1.2) solo i riquadri della home seguono la finestra (0,85–1,1), come in Teca
+COL_SEZ = None   # (1.2) colore della sezione aperta: spunte, cursori e scelte lo riprendono
+
+
+def _luce(hexcol):
+    h = hexcol.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255
+
+
+# (1.2) colori delle sezioni quando sono testo o contorno sul tema scuro: più chiari, per leggerli
+_TESTO_SEZ = {"#a8743f": "#d1a06c", "#5e6ca3": "#9aa6d6", "#c8643a": "#e58f69", "#4f8079": "#86b5ae"}
+
+
+def testo_sez(hexcol):
+    return _TESTO_SEZ.get(hexcol, hexcol)
+
+
+def su_colore(hexcol):
+    """Testo leggibile sopra un fondo pieno di quel colore."""
+    try:
+        return "#ffffff" if _luce(hexcol) < 0.6 else SCURO
+    except (ValueError, AttributeError):
+        return "#ffffff"
+
+
 def font(size, weight="normal", fam=None):
-    return (fam or F_UI, size, weight)
+    return (fam or F_UI, max(7, int(round(size))), weight)
+
+
+def serif(size, stile="normal"):
+    """(1.2) Il carattere dei titoli, come in Teca (Mac): Baskerville se c'è,
+    altrimenti Georgia, che c'è su ogni Windows."""
+    return (F_SERIF, max(7, int(round(size))), stile)
+
+
+def scegli_serif(root):
+    global F_SERIF
+    try:
+        from tkinter import font as tkfont
+        fam = set(tkfont.families(root))
+        for nome in ("Baskerville Old Face", "Baskerville", "Georgia", "DejaVu Serif"):
+            if nome in fam:
+                F_SERIF = nome
+                return
+    except Exception:
+        pass
 
 
 def dati_dir() -> Path:
@@ -282,6 +330,7 @@ PRESET_DEFAULT = {
     "convFormato": "same", "convBits": 0,          # Ricampiona e converti
     "convFlacLivello": 5.0,                        # compressione FLAC 0…8
     "normSaltaGia": True,                          # salta i brani già normalizzati
+    "flacLivello": 8,                              # (1.2) FLAC di Normalizza e Salute: 8 o 5
     "renSpeciali": True, "renBackslash": True, "renUnderscore": True, "renSpazi": True,
     "renMarcatori": False, "renVirgola": False, "renCapCartelle": False, "renCapFile": False,
     "pulDotUnderscore": True, "pulDsStore": True, "pulNonAudio": False, "pulCustom": False,
@@ -325,6 +374,7 @@ class StimaTempo:
         self.pausa_tot = 0.0
         self.pausa_da = None
         self.scadenza = None
+        self.quota_da = None         # (1.2) inizio del lavoro vero, se il motore dice quanta parte ne ha fatta
 
     def parti(self):
         if not self.partito:
@@ -347,7 +397,29 @@ class StimaTempo:
         p = self.pausa_tot + ((now - self.pausa_da) if self.pausa_da is not None else 0)
         return now - self.inizio - p
 
-    def passo(self, n, t, cat=None):
+    @staticmethod
+    def quota(parti):
+        """Parte di lavoro già fatta (0–1) secondo il motore, che la scrive come "w0.25": tiene
+        conto di quanto pesa ogni file, quindi è più precisa del conto dei file."""
+        try:
+            return float(parti[-1][1:]) if parti and parti[-1].startswith("w") else None
+        except ValueError:
+            return None
+
+    def passo(self, n, t, cat=None, quota=None):
+        if quota is not None:
+            self.ultimo_n = n
+            att = self._attivo()
+            if self.quota_da is None:
+                self.quota_da, self.scadenza = (att, quota), None      # il ritmo si misura da qui
+                return
+            da, q0 = self.quota_da
+            if quota >= 1:
+                self.scadenza = None
+            elif quota > q0 and att - da >= 10:
+                nuova = self._ora() + (att - da) * (1 - quota) / (quota - q0)
+                self.scadenza = nuova if self.scadenza is None else self.scadenza + 0.1 * (nuova - self.scadenza)
+            return
         d = n - self.ultimo_n
         if d <= 0:
             return
@@ -421,19 +493,26 @@ CTL_TOLTE = {"ctlServizio", "ctlDaw", "ctlNonAudio", "ctlNomi", "ctlDaNorm", "ct
 class Bottone(tk.Label):
     def __init__(self, master, testo, comando, colore=None, testo_col=None,
                  piccolo=False, pieno=True, **kw):
-        colore = colore or ACCENT
-        testo_col = testo_col or SCURO
+        colore = colore or COL_SEZ or ACCENT
+        testo_col = testo_col or su_colore(colore)
+        if not pieno:
+            colore = testo_sez(colore)       # solo contorno e testo
         self.colore, self.testo_col, self.pieno = colore, testo_col, pieno
         self.comando, self.attivo = comando, True
+        # (1.2) come il pulsante grande di Teca: carattere dei titoli
         super().__init__(master, text=testo, cursor="hand2",
-                         font=font(10 if piccolo else 11, "bold"),
-                         padx=12 if piccolo else 18, pady=5 if piccolo else 9, **kw)
+                         font=font(10, "bold") if piccolo else serif(13),
+                         padx=12 if piccolo else 18, pady=4 if piccolo else 7, **kw)
+        if not pieno and "highlightthickness" not in kw:
+            self.config(highlightthickness=1, highlightbackground=colore)
         self._colora(False)
         self.bind("<Button-1>", lambda e: self.attivo and self.comando and self.comando())
         self.bind("<Enter>", lambda e: self._colora(True))
         self.bind("<Leave>", lambda e: self._colora(False))
 
     def _colora(self, hover):
+        if not self.pieno and int(self.cget("highlightthickness") or 0):
+            self.config(highlightbackground=self.colore if self.attivo else BORDER)
         if not self.attivo:
             # spento: grigio con testo chiaro, leggibile anche sul fondo scuro
             self.config(bg=CARD_HI if self.pieno else self.master["bg"], fg=MUTED, cursor="arrow")
@@ -496,8 +575,48 @@ def icona_(master, tipo, colore, bg, lato=40, fondo=None):
         c.create_oval(2 * s, 2 * s, 38 * s, 38 * s, fill=colore, outline=colore)
         c.create_line(12 * s, 21 * s, 18 * s, 27 * s, 29 * s, 14 * s, fill=SCURO, width=w * 1.3,
                       capstyle="round", joinstyle="round")
+    # (1.2) icone dei controlli di Salute
+    elif tipo == "c_cartella":      # cartella vuota (contorno)
+        c.create_polygon(8 * s, 12 * s, 17 * s, 12 * s, 19.5 * s, 15 * s, 32 * s, 15 * s, 32 * s, 29 * s,
+                         8 * s, 29 * s, fill="", outline=colore, width=w, joinstyle="round")
+    elif tipo == "c_righello":      # righello: percorsi troppo lunghi
+        c.create_rectangle(6 * s, 15 * s, 34 * s, 25 * s, outline=colore, width=w)
+        for x in (11, 16, 21, 26, 31):
+            c.create_line(x * s, 15 * s, x * s, (21 if x % 2 else 19) * s, fill=colore, width=w * 0.7)
+    elif tipo == "c_nota":          # nota musicale: file lossy
+        c.create_oval(10 * s, 23 * s, 18 * s, 30 * s, fill=colore, outline=colore)
+        c.create_line(17.2 * s, 26 * s, 17.2 * s, 9 * s, 28 * s, 12 * s, 28 * s, 16 * s, 17.2 * s, 13 * s,
+                      fill=colore, width=w, joinstyle="round")
+    elif tipo == "c_tag":           # etichetta barrata: tag mancanti
+        c.create_polygon(8 * s, 13 * s, 23 * s, 13 * s, 32 * s, 20 * s, 23 * s, 27 * s, 8 * s, 27 * s,
+                         fill="", outline=colore, width=w, joinstyle="round")
+        c.create_line(9 * s, 31 * s, 31 * s, 9 * s, fill=colore, width=w, capstyle="round")
+    elif tipo == "c_avviso":        # triangolo: file rotti
+        c.create_polygon(20 * s, 8 * s, 33 * s, 31 * s, 7 * s, 31 * s, fill="", outline=colore, width=w,
+                         joinstyle="round")
+        c.create_line(20 * s, 16 * s, 20 * s, 23 * s, fill=colore, width=w, capstyle="round")
+        c.create_oval(18.6 * s, 26 * s, 21.4 * s, 28.8 * s, fill=colore, outline=colore)
+    elif tipo == "c_doppi":         # due riquadri: doppioni
+        c.create_rectangle(14 * s, 8 * s, 32 * s, 26 * s, outline=colore, width=w)
+        c.create_rectangle(8 * s, 14 * s, 26 * s, 32 * s, outline=colore, width=w)
+    elif tipo == "c_altop":         # altoparlante: falsi stereo
+        c.create_polygon(8 * s, 16 * s, 13 * s, 16 * s, 20 * s, 10 * s, 20 * s, 30 * s, 13 * s, 24 * s,
+                         8 * s, 24 * s, fill=colore, outline=colore, joinstyle="round")
+        c.create_arc(18 * s, 13 * s, 30 * s, 27 * s, start=-45, extent=90, style="arc", outline=colore, width=w)
+        c.create_arc(18 * s, 8 * s, 36 * s, 32 * s, start=-45, extent=90, style="arc", outline=colore, width=w)
+    elif tipo == "c_onda":          # barre: falsi 24 bit
+        for x, a in ((9, 5), (14, 10), (19, 14), (24, 8), (29, 11), (34, 4)):
+            c.create_line((x - 2) * s, (20 - a) * s, (x - 2) * s, (20 + a) * s, fill=colore, width=w, capstyle="round")
     elif tipo == "punto":
         c.create_oval(lato * .25, lato * .25, lato * .75, lato * .75, fill=colore, outline=colore)
+    elif tipo == "aiuto":           # cerchio con "?": Leggimi
+        c.create_oval(7 * s, 7 * s, 33 * s, 33 * s, outline=colore, width=w)
+        c.create_text(20 * s, 20.5 * s, text="?", fill=colore, font=(F_UI, max(6, int(11 * s / S)), "bold"))
+    elif tipo == "libro":           # libro aperto: guida all'audio
+        c.create_polygon(20 * s, 12 * s, 11 * s, 9 * s, 7 * s, 10 * s, 7 * s, 30 * s, 11 * s, 29 * s, 20 * s, 32 * s,
+                         outline=colore, fill="", width=w, joinstyle="round")
+        c.create_polygon(20 * s, 12 * s, 29 * s, 9 * s, 33 * s, 10 * s, 33 * s, 30 * s, 29 * s, 29 * s, 20 * s, 32 * s,
+                         outline=colore, fill="", width=w, joinstyle="round")
     return c
 
 
@@ -545,28 +664,73 @@ def _schiarisci(hexcol, f=0.12):
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
+class Suggerimento:
+    """(1.2) Spiegazione che compare passando sopra un elemento (come sul Mac),
+    così le Opzioni restano corte; il dettaglio è nelle guide."""
+
+    def __init__(self, widgets, testo):
+        self.testo, self.fin, self._id = testo, None, None
+        for w in widgets:
+            w.bind("<Enter>", self._entra, add="+")
+            w.bind("<Leave>", self._esci, add="+")
+            w.bind("<Button-1>", self._esci, add="+")
+
+    def _entra(self, e):
+        if not self.testo:
+            return
+        self._esci(e)
+        self._id = e.widget.after(550, lambda: self._mostra(e.widget))
+
+    def _mostra(self, w):
+        if self.fin or not w.winfo_exists():
+            return
+        x, y = w.winfo_pointerx() + 14, w.winfo_pointery() + 18
+        self.fin = tk.Toplevel(w)
+        self.fin.wm_overrideredirect(True)
+        self.fin.configure(bg=BORDER)
+        tk.Label(self.fin, text=self.testo, bg=CARD_HI, fg=FG, font=font(9), justify="left",
+                 wraplength=px(340), padx=8, pady=5).pack(padx=1, pady=1)
+        self.fin.geometry(f"+{x}+{y}")
+
+    def _esci(self, e=None):
+        if self._id and e is not None:
+            try:
+                e.widget.after_cancel(self._id)
+            except Exception:
+                pass
+        self._id = None
+        if self.fin is not None:
+            try:
+                self.fin.destroy()
+            except tk.TclError:
+                pass
+            self.fin = None
+
+
 class Spunta(tk.Frame):
     """Casella con titolo e suggerimento, tutta cliccabile."""
 
     def __init__(self, master, var, titolo, hint="", badge=None, on_change=None, colore=None, wrap=560):
         super().__init__(master, bg=master["bg"], cursor="hand2")
-        self.var, self.colore = var, colore or ACCENT
+        self.var, self.colore = var, colore or COL_SEZ or ACCENT
         # casella disegnata (non un simbolo di testo)
         self.icona = tk.Canvas(self, width=px(17), height=px(17), bg=self["bg"], highlightthickness=0, bd=0)
         self.icona.grid(row=0, column=0, rowspan=2, sticky="n", padx=(0, 10), pady=(2, 0))
         riga = tk.Frame(self, bg=self["bg"])
         riga.grid(row=0, column=1, sticky="w")
-        tk.Label(riga, text=titolo, bg=self["bg"], fg=FG, font=font(10, "bold")).pack(side="left")
+        self.nome = tk.Label(riga, text=titolo, bg=self["bg"], fg=MUTED, font=font(11))
+        self.nome.pack(side="left")
         if badge:
             t, c = badge
-            tk.Label(riga, text=t, bg=CARD_HI, fg=c, font=font(7, "bold"), padx=5).pack(side="left", padx=6)
-        if hint:
-            tk.Label(self, text=hint, bg=self["bg"], fg=FAINT, font=font(9),
-                     justify="left", wraplength=wrap).grid(row=1, column=1, sticky="w")
-        for w in [self, self.icona, riga] + list(riga.winfo_children()) + list(self.grid_slaves(row=1)):
+            tk.Label(riga, text=t, bg=CARD_HI, fg=c, font=font(8, "bold"), padx=5).pack(side="left", padx=6)
+        # (1.2) la spiegazione compare passandoci sopra, non sotto il titolo
+        parti = [self, self.icona, riga] + list(riga.winfo_children())
+        for w in parti:
             w.bind("<Button-1>", self._clic)
+        self.sugg = Suggerimento(parti, hint)
         lega(self, var, lambda *a: self._disegna())
         self.on_change = on_change
+        self.opz_tasto = self._clic      # (1.2) Invio
         self._disegna()
 
     def _clic(self, _e=None):
@@ -580,11 +744,105 @@ class Spunta(tk.Frame):
         c.delete("all")
         if on:
             _rett_tondo(c, 1, 1, 16, 16, 4, self.colore)
-            c.create_line(4.5, 9, 7.5, 12, 13, 5.5, fill=SCURO, width=2.2 * S, capstyle="round", joinstyle="round")
+            c.create_line(4.5, 9, 7.5, 12, 13, 5.5, fill=su_colore(self.colore), width=2.2 * S,
+                          capstyle="round", joinstyle="round")
         else:
             _rett_tondo(c, 1, 1, 16, 16, 4, self["bg"], FAINT)
         if S != 1.0:
             c.scale("all", 0, 0, S, S)
+
+
+class Segmenti(tk.Frame):
+    """(1.2) Poche voci affiancate: quella scelta è piena del colore della sezione."""
+
+    def __init__(self, master, var, opzioni, on_change=None, colore=None, colori=None):
+        super().__init__(master, bg=BG, highlightthickness=1, highlightbackground=BORDER)
+        self.var, self.voci, self.on_change = var, [], on_change
+        self.nome = getattr(master, "nome", None)       # (1.2) il nome della riga, per la tastiera
+        self.colore = colore or COL_SEZ or ACCENT
+        self.colori = colori or {}          # colore di una voce in particolare (es. Sovrascrivi = rosso)
+        self.opz_tasto = lambda: self.sposta(1, giro=True)      # (1.2) Invio: voce dopo
+        for valore, testo in opzioni:
+            lb = tk.Label(self, text=testo, bg=BG, fg=FG, font=font(10), padx=11, pady=3, cursor="hand2")
+            lb.pack(side="left", padx=1, pady=1)
+            lb.bind("<Button-1>", lambda e, v=valore: self._scegli(v))
+            self.voci.append((valore, lb))
+        lega(self, var, lambda *a: self._disegna())
+        self._disegna()
+
+    def _scegli(self, v):
+        self.var.set(v)
+        if self.on_change:
+            self.on_change()
+
+    def _uguale(self, valore, cur):
+        return (valore == cur) or (isinstance(valore, (int, float)) and not isinstance(valore, bool)
+                                   and isinstance(cur, (int, float)) and float(valore) == float(cur))
+
+    def sposta(self, di, giro=False):
+        """(1.2) Da tastiera: voce accanto; con giro, dopo l'ultima si torna alla prima."""
+        cur = self.var.get()
+        i = next((n for n, (v, _lb) in enumerate(self.voci) if self._uguale(v, cur)), None)
+        if i is None:
+            return
+        j = (i + di) % len(self.voci) if giro else min(max(i + di, 0), len(self.voci) - 1)
+        if j != i:
+            self._scegli(self.voci[j][0])
+
+    def _disegna(self):
+        try:
+            cur = self.var.get()
+        except tk.TclError:
+            return
+        for valore, lb in self.voci:
+            on = self._uguale(valore, cur)
+            col = self.colori.get(valore, self.colore)
+            lb.config(bg=col if on else BG, fg=su_colore(col) if on else FG,
+                      font=font(10, "bold") if on else font(10))
+
+
+class ComeFunziona(tk.Frame):
+    """(1.2) "Come funziona", come il "Come si fa" di Teca: pochi passi numerati, ognuno
+    in meno di un rigo. Si apre e si chiude; all'apertura è sempre chiuso."""
+    stato = {}           # chiave → aperto (caricato e salvato dall'app)
+    salva = None
+
+    def __init__(self, master, chiave, righe, titolo, colore=None, aperto_di_base=False):
+        super().__init__(master, bg=master["bg"])
+        self.chiave, self.righe = chiave, righe
+        self.colore = colore or COL_SEZ or ACCENT
+        self.aperto = ComeFunziona.stato.get(chiave, aperto_di_base)
+        self.testa = tk.Label(self, bg=self["bg"], fg=MUTED, font=font(10), cursor="hand2", anchor="w")
+        self.testa.pack(anchor="w")
+        self.testa.bind("<Button-1>", lambda e: self.cambia())
+        self.testa.bind("<Enter>", lambda e: self.testa.config(fg=FG))
+        self.testa.bind("<Leave>", lambda e: self.testa.config(fg=MUTED))
+        self.titolo = titolo
+        self.corpo = tk.Frame(self, bg=self["bg"])
+        for i, s in enumerate(righe, 1):
+            r = tk.Frame(self.corpo, bg=self["bg"])
+            r.pack(anchor="w", fill="x", pady=1)
+            n = tk.Canvas(r, width=px(17), height=px(17), bg=self["bg"], highlightthickness=0, bd=0)
+            n.create_oval(0, 0, px(17) - 1, px(17) - 1, fill=self.colore, outline=self.colore)
+            n.create_text(px(17) / 2, px(17) / 2, text=str(i), fill=su_colore(self.colore), font=font(8, "bold"))
+            n.pack(side="left", padx=(0, 9))
+            tk.Label(r, text=s, bg=self["bg"], fg=MUTED, font=font(10), anchor="w", justify="left").pack(
+                side="left", fill="x")
+        self._disegna()
+
+    def cambia(self):
+        self.aperto = not self.aperto
+        ComeFunziona.stato[self.chiave] = self.aperto
+        if ComeFunziona.salva:
+            ComeFunziona.salva()
+        self._disegna()
+
+    def _disegna(self):
+        self.testa.config(text=("▾  " if self.aperto else "▸  ") + self.titolo)
+        if self.aperto:
+            self.corpo.pack(anchor="w", fill="x", pady=(6, 2))
+        else:
+            self.corpo.pack_forget()
 
 
 class Scelta(tk.Frame):
@@ -598,7 +856,7 @@ class Scelta(tk.Frame):
             riga.pack(side="left" if orizzontale else "top", anchor="w", padx=(0, 22) if orizzontale else 0, pady=2)
             pallino = tk.Canvas(riga, width=px(16), height=px(16), bg=self["bg"], highlightthickness=0, bd=0)
             pallino.pack(side="left", padx=(0, 7))
-            lb = tk.Label(riga, text=testo, bg=self["bg"], fg=FG, font=font(10), anchor="w")
+            lb = tk.Label(riga, text=testo, bg=self["bg"], fg=FG, font=font(11), anchor="w")
             lb.pack(side="left")
             for w in (riga, pallino, lb):
                 w.bind("<Button-1>", lambda e, v=valore: self._scegli(v))
@@ -624,27 +882,35 @@ class Scelta(tk.Frame):
 
 
 class Cursore(tk.Frame):
-    """Slider con nome, valore e suggerimento."""
+    """Slider con nome, valore e suggerimento. (1.2) Nome a sinistra, come le altre righe delle Opzioni."""
 
     def __init__(self, master, var, nome, da, a, passo, fmt, hint="", on_change=None):
         super().__init__(master, bg=master["bg"])
-        top = tk.Frame(self, bg=self["bg"])
-        top.pack(fill="x")
-        tk.Label(top, text=nome, bg=self["bg"], fg=FG, font=font(10, "bold")).pack(side="left")
-        self.val = tk.Label(top, bg=self["bg"], fg=ACCENT, font=font(10, "bold", F_MONO))
-        self.val.pack(side="right")
-        self.fmt, self.var, self.passo, self.da = fmt, var, passo, da
+        self.columnconfigure(1, weight=1)
+        self.nome = tk.Label(self, text=nome, bg=self["bg"], fg=MUTED, font=serif(13), anchor="w")
+        self.nome.grid(row=0, column=0, sticky="w")
+        self.columnconfigure(0, minsize=px(200))
+        self.val = tk.Label(self, bg=self["bg"], fg=testo_sez(COL_SEZ or ACCENT), font=font(11, "bold", F_MONO),
+                            width=10, anchor="e")
+        self.val.grid(row=0, column=2, sticky="e")
+        self.fmt, self.var, self.passo, self.da, self.a = fmt, var, passo, da, a
+        self.opz_tasto = lambda: None
         self.intero = isinstance(var, tk.IntVar)
         # il cursore lavora su una copia interna e scrive valori "a scatti"
         self.sv = tk.DoubleVar(value=float(var.get()))
         s = ttk.Scale(self, from_=da, to=a, orient="horizontal", variable=self.sv,
                       style="D.Horizontal.TScale", command=self._mosso)
-        s.pack(fill="x", pady=(4, 2))
+        s.grid(row=0, column=1, sticky="ew", padx=(0, 8))
         if hint:
             tk.Label(self, text=hint, bg=self["bg"], fg=FAINT, font=font(9), justify="left",
-                     wraplength=560).pack(anchor="w")
+                     wraplength=px(400)).grid(row=1, column=1, columnspan=2, sticky="w", pady=(2, 0))
         lega(self, var, lambda *a: self._aggiorna(on_change))
         self._aggiorna(None)
+
+    def sposta(self, di):
+        """(1.2) Da tastiera: uno scatto a sinistra o a destra."""
+        self.sv.set(min(max(float(self.var.get()) + di * self.passo, self.da), self.a))
+        self._mosso(None)
 
     def _mosso(self, _v):
         v = round((self.sv.get() - self.da) / self.passo) * self.passo + self.da
@@ -669,10 +935,11 @@ class Cursore(tk.Frame):
 
 # ════════════════════════════════════════════════════════════════════════════
 class FonoCleaner(tk.Tk):
-    HOME_DEST = ("suono", "ordine", "salute", "avvio")
+    HOME_DEST = ("salute", "ordine", "suono", "avvio")     # (1.2) l'ordine consigliato
 
     def __init__(self):
         super().__init__()
+        scegli_serif(self)
         self.L = L("it")
         self.q = queue.Queue()
         self.runner = Runner(self.q)
@@ -684,6 +951,10 @@ class FonoCleaner(tk.Tk):
         # stato
         self.schermata = "home"
         self.home_sel = 0
+        self._invio_giu, self._invio_t, self._invio_id = False, 0.0, None
+        self._da_tastiera = False
+        self._righe, self._contorno = [], []
+        self.fuoco = None            # (1.2) tastiera nelle sezioni: posizione dell'elemento scelto
         self.folder = None
         self.tools = {"ffmpeg": "", "ffprobe": "", "sox": ""}
         self.py_ok = False
@@ -705,7 +976,7 @@ class FonoCleaner(tk.Tk):
         self.coppie = []
         self.rotti = []
         self.bloccate = []
-        self.verifica_txt = ""
+        self.esito = None            # (1.2) cartella creata dall'ultima operazione di Suono, e testo del pulsante
         # Avvio veloce
         self.avvio_calcolo = False
         self.avvio_in_corso = False
@@ -779,8 +1050,9 @@ class FonoCleaner(tk.Tk):
         except tk.TclError:
             pass
         imposta_tema(self._leggi_tema())
-        self.geometry(f"{px(900)}x{px(780)}")
-        self.minsize(px(760), px(600))
+        self.geometry(f"{px(980)}x{px(780)}")
+        self.minsize(px(900), px(600))
+        self.bind("<Configure>", self._ridimensiona)      # (1.2) caratteri in proporzione alla finestra
         self.configure(bg=BG)
         try:
             ico = base_path() / "icona.ico"
@@ -789,8 +1061,11 @@ class FonoCleaner(tk.Tk):
         except Exception:
             pass
         self._stile()
+        self._testi_aiuto()
         self.costruisci()
         self.bind_all("<KeyPress>", self._tasto, add="+")
+        self.bind_all("<KeyRelease>", self._tasto_su, add="+")
+        self.bind_all("<ButtonPress-1>", self._clic_mouse, add="+")
         self.after(60, self._svuota_coda)
         self.after(200, self._boot)
 
@@ -834,9 +1109,9 @@ class FonoCleaner(tk.Tk):
             tk.Label(h, image=self._logo_img, bg=BG, bd=0).pack(side="left")
         except Exception:
             # ripiego: le stesse barre verdi su fondo scuro, disegnate
-            logo = tk.Canvas(h, width=52, height=52, bg=BG, highlightthickness=0)
+            logo = tk.Canvas(h, width=46, height=46, bg=BG, highlightthickness=0)
             logo.pack(side="left")
-            _rett_tondo(logo, 1, 1, 51, 51, 12, CARD, BORDER)
+            _rett_tondo(logo, 1, 1, 45, 45, 10, CARD, BORDER)
             for i in range(13):
                 x = 11 + i * 2.5
                 alt = 15 * (1 - ((i - 6) / 7) ** 2)
@@ -847,14 +1122,16 @@ class FonoCleaner(tk.Tk):
         box.pack(side="left", padx=13)
         riga = tk.Frame(box, bg=BG)
         riga.pack(anchor="w")
-        tk.Label(riga, text="FonoCleaner", bg=BG, fg=FG, font=(F_SERIF, 21)).pack(side="left")
-        tk.Label(riga, text=APP_VERSION, bg=BG, fg=FAINT, font=font(9)).pack(side="left", padx=(8, 0), pady=(8, 0))
-        tk.Label(box, text=self.L("app.sub"), bg=BG, fg=MUTED, font=font(10)).pack(anchor="w")
+        tk.Label(riga, text="FonoCleaner", bg=BG, fg=FG, font=serif(24)).pack(side="left")
+        tk.Label(riga, text=APP_VERSION, bg=BG, fg=MUTED, font=serif(13, "italic")).pack(side="left", padx=(9, 0), pady=(9, 0))
+        # (1.2) la sezione aperta sta sulla riga del logo (la riempie mostra())
+        self.hdr_sez = tk.Frame(h, bg=BG)
+        self.hdr_sez.pack(side="left", padx=(6, 0))
 
         # chip lingua
         lingua = tk.Menubutton(h, text=(("IT" if self.L.lang == "it" else "EN") + "  ▾"),
                                bg=CARD, fg=FG, activebackground=CARD_HI, activeforeground=FG,
-                               font=font(10, "bold"), relief="flat", padx=11, pady=8, cursor="hand2",
+                               font=font(11, "bold"), relief="flat", padx=11, pady=8, cursor="hand2",
                                highlightthickness=1, highlightbackground=BORDER)
         m = tk.Menu(lingua, tearoff=0, bg=CARD, fg=FG, activebackground=BLU, activeforeground="white")
         m.add_command(label="Italiano", command=lambda: self.cambia_lingua("it"))
@@ -866,7 +1143,7 @@ class FonoCleaner(tk.Tk):
 
         # chip preset
         self.preset_btn = tk.Menubutton(h, bg=CARD, fg=FG, activebackground=CARD_HI, activeforeground=FG,
-                                        font=font(10, "bold"), relief="flat", padx=13, pady=8,
+                                        font=font(11, "bold"), relief="flat", padx=13, pady=8,
                                         cursor="hand2", highlightthickness=1, highlightbackground=BORDER,
                                         justify="left")
         self.preset_btn.pack(side="right", padx=10)
@@ -875,6 +1152,9 @@ class FonoCleaner(tk.Tk):
                                    postcommand=self._riempi_menu_preset)
         self.preset_btn.config(menu=self.preset_menu)
         self._aggiorna_chip_preset()
+        # (1.2) pulsante Home, accanto al preset (lo riempie mostra())
+        self.hdr_home = tk.Frame(h, bg=BG)
+        self.hdr_home.pack(side="right")
 
     def _aggiorna_chip_preset(self):
         if not hasattr(self, "preset_btn") or not self.preset_btn.winfo_exists():
@@ -904,9 +1184,18 @@ class FonoCleaner(tk.Tk):
     def _statusbar(self):
         sb = tk.Frame(self, bg=BG2)
         sb.pack(side="bottom", fill="x")
+        # guide (HTML dentro l'exe, bilingui): si aprono nel browser
+        for i, (tipo, file, chiave) in enumerate((("aiuto", "Readme EN-ITA.html", "guida.leggimi"),
+                                                   ("libro", "Guide EN-ITA.html", "guida.audio"))):
+            ic = icona_(sb, tipo, FAINT, BG2, 18)
+            ic.config(cursor="hand2")
+            ic.pack(side="left", padx=((18 if i == 0 else 2), 0), pady=4)
+            ic.bind("<Button-1>", lambda e, f=file: apri_in_esplora(base_path() / f))
+            ic.bind("<Enter>", lambda e, k=chiave: self.status_lbl.config(text=self.L(k)))
+            ic.bind("<Leave>", lambda e: self._aggiorna_status())
         self.status_dot = tk.Canvas(sb, width=px(10), height=px(10), bg=BG2, highlightthickness=0)
-        self.status_dot.pack(side="left", padx=(22, 7), pady=8)
-        self.status_lbl = tk.Label(sb, bg=BG2, fg=MUTED, font=font(9))
+        self.status_dot.pack(side="left", padx=(12, 7), pady=8)
+        self.status_lbl = tk.Label(sb, bg=BG2, fg=MUTED, font=font(10))
         self.status_lbl.pack(side="left")
         # tema: Dark · Light (quello attivo è evidenziato), a destra nella stessa riga
         sel = tk.Frame(sb, bg=CARD_HI, padx=2, pady=2)
@@ -914,12 +1203,12 @@ class FonoCleaner(tk.Tk):
         for nome, chiaro in (("☾ Dark", False), ("☀ Light", True)):
             attivo = (TEMA == "chiaro") == chiaro
             b = tk.Label(sel, text=nome, bg=BG2 if attivo else CARD_HI, fg=FG if attivo else FAINT,
-                         font=font(8, "bold" if attivo else "normal"), padx=8, pady=1,
+                         font=font(9, "bold" if attivo else "normal"), padx=8, pady=1,
                          cursor="arrow" if attivo else "hand2")
             b.pack(side="left")
             if not attivo:
                 b.bind("<Button-1>", lambda e: self.cambia_tema())
-        tk.Label(sb, text="ffmpeg · sox · mutagen", bg=BG2, fg=FAINT, font=font(8)).pack(side="right", padx=(22, 0))
+        tk.Label(sb, text="ffmpeg · sox · mutagen", bg=BG2, fg=FAINT, font=font(9)).pack(side="right", padx=(22, 0))
         self._aggiorna_status()
 
     def _aggiorna_status(self):
@@ -974,57 +1263,279 @@ class FonoCleaner(tk.Tk):
             w.destroy()
         self.slot = {}
         self.wid = {}
+        self._intestazione_sezione()
         inner = tk.Frame(self.body, bg=BG)
         inner.pack(fill="both", expand=True, padx=22, pady=18)
         self.inner = inner
+        self._colonna()
         if self.schermata == "home":
             self._home(inner)
         else:
-            self._riga_home(inner)
             if self._serve_env() and (self.boot_running or not self._env_per_schermata()):
                 self._banner_env(inner)
             self._cartella(inner)
             getattr(self, "_p_" + self.schermata)(inner)
         self.canvas.yview_moveto(0)
         self.aggiorna_stato()
+        if self.fuoco is not None:
+            self.after_idle(self._mostra_fuoco)
+
+    # ── tastiera nelle sezioni (1.2) ─────────────────────────────────────────
+    def _voci_tasti(self):
+        """I pulsanti della pagina, nell'ordine in cui si leggono: (widget, attivo, comando).
+        Contano Bottone e gli elementi con l'attributo "tasto" (riquadri di Salute, "ignora")."""
+        voci = []
+
+        def cerca(w):
+            for x in w.winfo_children():
+                if not x.winfo_ismapped():
+                    continue
+                if isinstance(x, Bottone):
+                    voci.append((x, x.attivo and x.comando is not None, x.comando))
+                elif getattr(x, "tasto", None):
+                    voci.append((x, True, x.tasto))
+                else:
+                    cerca(x)
+        if self.schermata != "home" and getattr(self, "inner", None) and self.inner.winfo_exists():
+            self.update_idletasks()
+            cerca(self.inner)
+
+        self._righe = self._in_righe(voci)
+        voci = [v for g in self._righe for v in g]
+        # si parte dal pulsante della cartella, ovunque si trovi nella riga
+        if self.fuoco == "scegli":
+            sc = self.wid.get("scegli")
+            self.fuoco = next((i for i, v in enumerate(voci) if v[0] is sc), 0)
+        return voci
+
+    @staticmethod
+    def _in_righe(voci):
+        """Riga per riga dall'alto in basso, in ogni riga da sinistra a destra."""
+        def alto(v):
+            return v[0].winfo_rooty() + v[0].winfo_height() // 2
+        righe = []
+        for v in sorted(voci, key=alto):
+            if righe and abs(alto(v) - alto(righe[-1][-1])) <= px(12):
+                righe[-1].append(v)
+            else:
+                righe.append([v])
+        return [sorted(g, key=lambda v: v[0].winfo_rootx()) for g in righe]
+
+    @staticmethod
+    def _vicino(righe, w, dx, dy):
+        """Elemento raggiunto con una freccia, saltando quelli spenti: ← → restano nella riga,
+        ↑ ↓ vanno alla riga accanto, sull'elemento più vicino in orizzontale. None se non c'è."""
+        def centro(v):
+            return v[0].winfo_rootx() + v[0].winfo_width() // 2
+        qui = next(((r, k) for r, g in enumerate(righe) for k, v in enumerate(g) if v[0] is w), None)
+        if qui is None:
+            return next((v for g in righe for v in g if v[1]), None)      # niente di scelto: il primo
+        r, k = qui
+        if dx:
+            g = righe[r]
+            return next((g[i] for i in range(k + dx, len(g) if dx > 0 else -1, dx) if g[i][1]), None)
+        x = centro(righe[r][k])
+        for i in range(r + dy, len(righe) if dy > 0 else -1, dy):
+            accese = [v for v in righe[i] if v[1]]
+            if accese:
+                return min(accese, key=lambda v: abs(centro(v) - x))
+        return None
+
+    def _contorna(self, w):
+        """Il contorno chiaro dell'elemento scelto."""
+        for lato in (dict(relx=0, rely=0, relwidth=1, height=2), dict(relx=0, rely=1, relwidth=1, height=2, anchor="sw"),
+                     dict(relx=0, rely=0, relheight=1, width=2), dict(relx=1, rely=0, relheight=1, width=2, anchor="ne")):
+            b = tk.Frame(w.master, bg=FG)
+            b.place(in_=w, bordermode="outside", **lato)
+            b.lift()
+            self._contorno.append(b)
+
+    def _togli_contorno(self):
+        for b in getattr(self, "_contorno", []):
+            try:
+                b.destroy()
+            except tk.TclError:
+                pass
+        self._contorno = []
+
+    def _mostra_fuoco(self):
+        """Contorna l'elemento scelto e lo porta in vista."""
+        self._togli_contorno()
+        voci = self._voci_tasti()
+        if self.fuoco is None or not voci:
+            return
+        self.fuoco = min(self.fuoco, len(voci) - 1)
+        w = voci[self.fuoco][0]
+        self._contorna(w)
+        # in vista
+        alto = w.winfo_rooty() - self.body.winfo_rooty()
+        basso = alto + w.winfo_height()
+        tot, vis = max(1, self.body.winfo_height()), self.canvas.winfo_height()
+        su = self.canvas.canvasy(0)
+        m = px(24)
+        if alto - m < su:
+            self.canvas.yview_moveto(max(0, alto - m) / tot)
+        elif basso + m > su + vis:
+            self.canvas.yview_moveto((basso + m - vis) / tot)
+
+    def _sposta_fuoco(self, dx, dy):
+        """Falso se in quella direzione non c'è altro (su e giù: allora la pagina scorre)."""
+        if self.fuoco is None and self._voci_tasti():
+            self.fuoco = "scegli"              # niente di scelto: si parte dalla cartella
+            self._mostra_fuoco()
+            return True
+        voci = self._voci_tasti()
+        qui = voci[min(self.fuoco, len(voci) - 1)][0] if voci and self.fuoco is not None else None
+        n = self._vicino(self._righe, qui, dx, dy)
+        if n is None:
+            return False
+        self.fuoco = next(i for i, v in enumerate(voci) if v[0] is n[0])
+        self._mostra_fuoco()
+        return True
+
+    @property
+    def col_sez(self):
+        """(1.2) Il colore della sezione aperta (come in Teca): pulsanti, numeri, scelte e spunte."""
+        return {"suono": S_SUONO, "ordine": S_ORDINE, "salute": S_SALUTE, "avvio": S_AVVIO}.get(self.schermata, ACCENT)
+
+    def _colonna(self):
+        """(1.2) Colonna centrata e non più larga di così, come in Teca; il cursore e le scelte
+        prendono il colore della sezione."""
+        global COL_SEZ
+        COL_SEZ = self.col_sez
+        try:
+            s = ttk.Style(self)
+            s.configure("D.Horizontal.TScale", background=COL_SEZ)
+            s.map("D.Horizontal.TScale", background=[("active", _schiarisci(COL_SEZ, .2))])
+        except tk.TclError:
+            pass
+        inner = getattr(self, "inner", None)
+        if inner is not None and inner.winfo_exists():
+            w = self.canvas.winfo_width() if self.canvas.winfo_width() > 50 else self.winfo_width()
+            pad = max(22, (w - px(860)) // 2)
+            inner.pack_configure(padx=pad)
+
+    def _testi_aiuto(self):
+        """(1.2) I "Come funziona" sono chiusi a ogni avvio e a ogni cambio di schermata:
+        lo stato vale solo finché resti nella stessa schermata (che si ridisegna spesso)."""
+        ComeFunziona.stato = {}
+        ComeFunziona.salva = None
+
+    def _aiuto(self, f, chiave, aperto=False):
+        """(1.2) Il "Come funziona" di uno strumento: passi brevi, si apre e si chiude."""
+        cf = ComeFunziona(f, chiave, _passi(chiave, self.L.lang), self.L("ui.comefunziona"),
+                          colore=self.col_sez, aperto_di_base=aperto)
+        cf.pack(anchor="w", fill="x", pady=(2, 8))
+        return cf
+
+    def _intestazione_sezione(self):
+        """(1.2) Titolo della sezione e pulsante Home sulla riga del logo."""
+        for fr in (getattr(self, "hdr_sez", None), getattr(self, "hdr_home", None)):
+            if fr is not None and fr.winfo_exists():
+                for w in fr.winfo_children():
+                    w.destroy()
+        sez = {"suono": ("sez.suono", "suono", S_SUONO), "ordine": ("sez.ordine", "ordine", S_ORDINE),
+               "salute": ("sez.salute", "salute", S_SALUTE), "avvio": ("sez.avvio", "avvio", S_AVVIO)}.get(self.schermata)
+        if not sez or not getattr(self, "hdr_sez", None):
+            return
+        tk.Frame(self.hdr_sez, bg=BORDER, width=1, height=px(30)).pack(side="left", padx=(2, 12))
+        icona_(self.hdr_sez, sez[1], "#ffffff", BG, 26, fondo=sez[2]).pack(side="left")
+        tk.Label(self.hdr_sez, text=self.L(sez[0]), bg=BG, fg=FG, font=serif(19)).pack(side="left", padx=(8, 4))
+        self._riga_home(self.hdr_home)
+        # il pulsante Home ha la precedenza: se manca spazio si stringe il titolo
+        self.hdr_sez.pack_forget()
+        self.hdr_sez.pack(side="left", padx=(6, 0), fill="x", expand=True)
+
+    def _ridimensiona(self, e):
+        """(1.2) Caratteri in proporzione alla finestra, come in Teca (entro un minimo
+        e un massimo). Ridisegno solo a lavoro fermo e senza finestre aperte."""
+        if e.widget is not self:
+            return
+        if getattr(self, "_rid_id", None):
+            self.after_cancel(self._rid_id)
+        self._rid_id = self.after(300, self._applica_scala)
+
+    def _applica_scala(self):
+        global K
+        self._rid_id = None
+        w, h = self.winfo_width(), self.winfo_height()
+        if w < 50 or h < 50:
+            return
+        k = min(max(min(w / px(1100), h / px(760)), 0.85), 1.1)
+        k = round(k * 20) / 20
+        self._colonna()
+        if abs(k - K) < 0.01:
+            return
+        K = k
+        if self.schermata == "home" and not getattr(self, "dialogo_aperto", False):
+            self.mostra()
+
+    def apri_guida(self, file, ancora):
+        """Apre la guida al paragrafo giusto, nella lingua dell'app. Il browser perde
+        il "#paragrafo" aprendo un file, quindi passo da una pagina ponte."""
+        p = base_path() / file
+        dest = p.as_uri() + "#" + ("en-" if self.L.lang == "en" else "it-") + ancora
+        try:
+            ponte = Path(tempfile.gettempdir()) / "fonocleaner-guida.html"
+            ponte.write_text('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" '
+                             f'content="0; url={dest}"><a href="{dest}">FonoCleaner</a>', encoding="utf-8")
+            apri_in_esplora(ponte)
+        except OSError:
+            apri_in_esplora(p)
 
     def vai(self, dove):
+        if dove != self.schermata:
+            self.fuoco = None
+            self._togli_contorno()
+            ComeFunziona.stato = {}          # (1.2) cambiando schermata i "Come funziona" si richiudono
         self.schermata = dove
         self.mostra()
 
     # ── home ────────────────────────────────────────────────────────────────
     def _home(self, f):
+        # (1.2) riquadri come nella Panoramica di Teca, due per riga; sotto, come si usa l'app
         voci = [
-            ("suono", "suono", ACCENT, "sez.suono", "sez.suono.sub"),
-            ("ordine", "ordine", BLU, "sez.ordine", "sez.ordine.sub"),
-            ("salute", "salute", AMBRA, "sez.salute", "sez.salute.sub"),
+            ("salute", "salute", S_SALUTE, "sez.salute", "sez.salute.sub"),
+            ("ordine", "ordine", S_ORDINE, "sez.ordine", "sez.ordine.sub"),
+            ("suono", "suono", S_SUONO, "sez.suono", "sez.suono.sub"),
+            ("avvio", "avvio", S_AVVIO, "sez.avvio", "sez.avvio.sub"),
         ]
+        self.home_cols = 2
+        largo = px(int(640 * K))
+        contenitore = tk.Frame(f, bg=BG)
+        contenitore.pack(fill="x", pady=(10, 0))
+        colonna = tk.Frame(contenitore, bg=BG)
+        colonna.pack(anchor="center")
+        griglia = tk.Frame(colonna, bg=BG)
+        griglia.pack(anchor="w")
+        for c in range(2):
+            griglia.columnconfigure(c, weight=1, uniform="h", minsize=largo // 2)
         self.home_righe = []
-        for i, (dest, ic, col, t, s) in enumerate(voci):
-            self.home_righe.append(self._riga_home_voce(f, i, dest, ic, col, self.L(t), self.L(s)))
-        self.home_righe.append(self._riga_home_voce(f, 3, "avvio", "avvio", SCURO, self.L("sez.avvio"),
-                                                    self.L("sez.avvio.sub"), pieno=True))
-        tk.Label(f, text=self.L("home.hint"), bg=BG, fg=FAINT, font=font(9)).pack(pady=(8, 0))
+        for i, (dest, ic, col, tt, s) in enumerate(voci):
+            self.home_righe.append(self._riga_home_voce(griglia, i, 2, dest, ic, col, self.L(tt), self.L(s)))
+        aiuto = tk.Frame(colonna, bg=BG)
+        aiuto.pack(anchor="w", fill="x", padx=px(8), pady=(12, 0))
+        ComeFunziona(aiuto, "home", _passi("home", self.L.lang), self.L("ui.comefunziona"),
+                     colore=ACCENT).pack(anchor="w")
         self._evidenzia_home()
 
-    def _riga_home_voce(self, f, idx, dest, icona, col, titolo, sotto, pieno=False):
-        bg = ACCENT if pieno else CARD
-        fr = tk.Frame(f, bg=bg, cursor="hand2", highlightthickness=2, highlightbackground=BG)
-        fr.pack(fill="x", pady=7)
-        dentro = tk.Frame(fr, bg=bg)
-        dentro.pack(fill="x", padx=16, pady=14)
-        ic = icona_(dentro, icona, SCURO if pieno else col, bg, 42,
-                    fondo=_schiarisci(bg, 0.22) if pieno else CARD_HI)
-        ic.pack(side="left")
-        tx = tk.Frame(dentro, bg=bg)
-        tx.pack(side="left", padx=14)
-        tk.Label(tx, text=titolo, bg=bg, fg=SCURO if pieno else FG, font=font(13, "bold")).pack(anchor="w")
-        tk.Label(tx, text=sotto, bg=bg, fg=SCURO if pieno else MUTED, font=font(10)).pack(anchor="w")
-        tk.Label(dentro, text="›", bg=bg, fg=SCURO if pieno else FAINT, font=font(18)).pack(side="right")
+    def _riga_home_voce(self, f, idx, cols, dest, icona, col, titolo, sotto):
+        fr = tk.Frame(f, bg=CARD, cursor="hand2", highlightthickness=1, highlightbackground=BORDER)
+        fr.grid(row=idx // cols, column=idx % cols, sticky="nsew", padx=px(int(6 * K)), pady=px(int(6 * K)))
+        dentro = tk.Frame(fr, bg=CARD)
+        dentro.pack(fill="both", expand=True, padx=px(int(13 * K)), pady=px(int(12 * K)))
+        ic = icona_(dentro, icona, "#ffffff", CARD, int(30 * K), fondo=col)
+        ic.pack(anchor="w")
+        tk.Frame(dentro, bg=CARD, height=px(int(8 * K))).pack()
+        tx = tk.Frame(dentro, bg=CARD)
+        tx.pack(anchor="w", fill="x")
+        tk.Label(tx, text=titolo, bg=CARD, fg=FG, font=serif(13 * K)).pack(anchor="w")
+        tk.Label(tx, text=sotto, bg=CARD, fg=MUTED, font=font(10 * K), justify="left",
+                 wraplength=px(int(260 * K))).pack(anchor="w", pady=(1, 0))
         for w in [fr, dentro, ic, tx] + list(tx.winfo_children()) + list(dentro.winfo_children()):
             w.bind("<Button-1>", lambda e, d=dest, i=idx: (setattr(self, "home_sel", i), self.vai(d)))
             w.bind("<Enter>", lambda e, i=idx: self._seleziona_home(i))
-        return fr, (SCURO if pieno else col)
+        return fr, col
 
     def _seleziona_home(self, i):
         self.home_sel = i
@@ -1035,22 +1546,113 @@ class FonoCleaner(tk.Tk):
             return
         for i, (fr, col) in enumerate(getattr(self, "home_righe", [])):
             if fr.winfo_exists():
-                fr.config(highlightbackground=(col if col != SCURO else FG) if i == self.home_sel else BG)
+                fr.config(highlightbackground=(col if col != SCURO else FG) if i == self.home_sel else BORDER)
 
     # ── pezzi comuni dei pannelli ──────────────────────────────────────────
     def _riga_home(self, f):
-        r = tk.Frame(f, bg=BG)
-        r.pack(fill="x", pady=(0, 6))
-        b = tk.Frame(r, bg=CARD, cursor="hand2", highlightthickness=1, highlightbackground=BORDER)
+        b = tk.Frame(f, bg=CARD, cursor="hand2", highlightthickness=1, highlightbackground=BORDER)
         b.pack(side="right")
-        ic = icona_(b, "casa", BLU, CARD, 22)
-        ic.pack(side="left", padx=(10, 0), pady=4)
-        tx = tk.Label(b, text=self.L("home.back"), bg=CARD, fg=BLU, font=font(10, "bold"), padx=8)
-        tx.pack(side="left", padx=(0, 6))
+        ic = icona_(b, "casa", FG, CARD, 22)
+        ic.pack(side="left", padx=(8, 0), pady=6)
+        tx = tk.Label(b, text=self.L("home.back"), bg=CARD, fg=FG, font=font(11, "bold"), padx=6)
+        tx.pack(side="left", padx=(0, 4))
         for w in (b, ic, tx):     # tutta l'area è cliccabile, non solo il testo
             w.bind("<Button-1>", lambda e: self.vai("home"))
             w.bind("<Enter>", lambda e: [x.config(bg=CARD_HI) for x in (b, ic, tx)])
             w.bind("<Leave>", lambda e: [x.config(bg=CARD) for x in (b, ic, tx)])
+
+    # ── strumenti (1.2): nome, cosa fa, "Come funziona", Opzioni; i pulsanti dentro ──
+    def _strumento(self, f, titolo, sotto, guida, opzioni=None, pady=8):
+        c = self._card(f, pady=pady)
+        top = tk.Frame(c, bg=CARD)
+        top.pack(fill="x", pady=(0, 6))
+        sx = tk.Frame(top, bg=CARD)
+        sx.pack(side="left", fill="x", expand=True)
+        tk.Label(sx, text=titolo, bg=CARD, fg=FG, font=serif(14)).pack(anchor="w")
+        tk.Label(sx, text=sotto, bg=CARD, fg=MUTED, font=font(10), justify="left",
+                 wraplength=px(520)).pack(anchor="w", pady=(2, 0))
+        if opzioni:
+            b = Bottone(top, self.L("ui.opzioni"), opzioni, colore=self.col_sez, pieno=False, piccolo=True)
+            b.pack(side="right", anchor="n")
+            self.wid.setdefault("opz_btn", []).append(b)
+        self._aiuto(c, guida)
+        return c
+
+    def _link_guida(self, f, testo, file, ancora, bg):
+        l = tk.Label(f, text="ⓘ  " + testo, bg=bg, fg=FAINT, font=font(10), cursor="hand2")
+        l.pack(anchor="w")
+        l.bind("<Button-1>", lambda e: self.apri_guida(file, ancora))
+        l.bind("<Enter>", lambda e: l.config(fg=FG))
+        l.bind("<Leave>", lambda e: l.config(fg=FAINT))
+        return l
+
+    def _opzioni(self, titolo, costruisci, valori=None):
+        """(1.2) Le opzioni di uno strumento, in una finestra a parte."""
+        if getattr(self, "dialogo_aperto", False):
+            return
+        d = tk.Toplevel(self)
+        d.withdraw()
+        d.configure(bg=BG)
+        d.title(self.L("ui.opzioni.di", titolo))
+        d.transient(self)
+        d.resizable(False, False)
+        self.dialogo_aperto = True
+        box = tk.Frame(d, bg=BG)
+        box.pack(fill="both", expand=True, padx=24, pady=(18, 6))
+        testa = tk.Frame(box, bg=BG)
+        testa.pack(anchor="w", pady=(0, 10))
+        ic = {"suono": "suono", "ordine": "ordine", "salute": "salute"}.get(self.schermata, "avvio")
+        icona_(testa, ic, "#ffffff", BG, 28, fondo=self.col_sez).pack(side="left")
+        nomi = tk.Frame(testa, bg=BG)
+        nomi.pack(side="left", padx=(10, 0))
+        tk.Label(nomi, text=titolo, bg=BG, fg=FG, font=serif(17)).pack(anchor="w")
+        tk.Label(nomi, text=self.L("ui.opzioni"), bg=BG, fg=MUTED, font=font(9)).pack(anchor="w")
+        # (1.2) la finestra è alta quanto serve: si allunga quando apri "Come funziona"
+        chiave = "opz." + getattr(costruisci, "__name__", "").replace("_opz_", "")
+        ComeFunziona.stato.pop(chiave, None)          # (1.2) ogni volta che si apre, chiuso
+        ComeFunziona(box, chiave, _passi(chiave, self.L.lang), self.L("ui.comefunziona"),
+                     colore=self.col_sez).pack(anchor="w", fill="x", padx=4, pady=(0, 8))
+        cc = tk.Frame(box, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
+        cc.pack(fill="both", expand=True)
+        dentro = tk.Frame(cc, bg=CARD, padx=18, pady=14)
+        dentro.pack(fill="both", expand=True)
+        tk.Frame(dentro, bg=CARD, width=px(540), height=1).pack()      # larghezza minima
+        costruisci(dentro)
+        piede = tk.Frame(d, bg=BG)
+        piede.pack(fill="x", padx=24, pady=(6, 18))
+
+        def chiudi(_e=None):
+            self.dialogo_aperto = False
+            try:
+                d.grab_release()
+            except tk.TclError:
+                pass
+            self._togli_contorno()
+            d.destroy()
+            self.focus_force()
+            self.aggiorna_stato()
+            if self.fuoco is not None:
+                self.after_idle(self._mostra_fuoco)
+        if valori:
+            self._link_guida(piede, self.L("ui.valori"), valori[0], valori[1], BG).pack(side="left")
+        Bottone(piede, self.L("ui.fatto"), chiudi, colore=self.col_sez).pack(side="right")
+        d.protocol("WM_DELETE_WINDOW", chiudi)
+        d.bind("<Escape>", chiudi)
+        d.update_idletasks()
+        x = self.winfo_rootx() + max(0, (self.winfo_width() - d.winfo_reqwidth()) // 2)
+        y = self.winfo_rooty() + max(0, (self.winfo_height() - d.winfo_reqheight()) // 3)
+        d.geometry(f"+{x}+{y}")
+        d.deiconify()
+        try:
+            d.grab_set()
+        except tk.TclError:
+            pass
+        d.focus_force()
+        self._tastiera_opzioni(d, chiudi)
+
+    @property
+    def jobs_consigliati(self):
+        return max(2, min(8, self.cores // 2))
 
     def _card(self, f, pady=8):
         c = tk.Frame(f, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
@@ -1060,19 +1662,20 @@ class FonoCleaner(tk.Tk):
         return d
 
     def _titolo_card(self, f, testo, sotto=None):
-        tk.Label(f, text=testo.upper(), bg=f["bg"], fg=MUTED, font=font(9, "bold")).pack(anchor="w")
+        tk.Label(f, text=testo, bg=f["bg"], fg=FG, font=serif(14)).pack(anchor="w")
         if sotto:
-            tk.Label(f, text=sotto, bg=f["bg"], fg=FAINT, font=font(9), justify="left",
+            tk.Label(f, text=sotto, bg=f["bg"], fg=FAINT, font=font(10), justify="left",
                      wraplength=600).pack(anchor="w", pady=(2, 8))
 
     def _sezione(self, f, testo, icona, col):
         r = tk.Frame(f, bg=BG)
         r.pack(fill="x", pady=(10, 2))
-        icona_(r, icona, col, BG, 26).pack(side="left")
-        tk.Label(r, text=testo, bg=BG, fg=FG, font=font(14, "bold")).pack(side="left", padx=8)
+        # (1.2) come in Teca: icona chiara in un quadratino del colore della sezione
+        icona_(r, icona, "#ffffff", BG, 30, fondo=col).pack(side="left")
+        tk.Label(r, text=testo, bg=BG, fg=FG, font=serif(19)).pack(side="left", padx=10)
 
     def _azioni(self, f, *bottoni):
-        r = tk.Frame(f, bg=BG)
+        r = tk.Frame(f, bg=f["bg"])
         r.pack(fill="x", pady=(4, 2))
         out = []
         for testo, cmd, col, pieno in bottoni:
@@ -1107,72 +1710,74 @@ class FonoCleaner(tk.Tk):
         c.master.config(highlightbackground=AMBRA)
         txt = self.boot_msg or self.L("env.preparing") if self.boot_running else self.L("tools.missing")
         tk.Label(c, text=txt, bg=CARD,
-                 fg=AMBRA, font=font(10, "bold"), justify="left", wraplength=600).pack(anchor="w")
-        tk.Label(c, text=self.L("boot.need_net"), bg=CARD, fg=FAINT, font=font(9)).pack(anchor="w")
+                 fg=AMBRA, font=font(11, "bold"), justify="left", wraplength=600).pack(anchor="w")
+        tk.Label(c, text=self.L("boot.need_net"), bg=CARD, fg=FAINT, font=font(10)).pack(anchor="w")
 
     def _cartella(self, f):
         c = self._card(f)
-        tk.Label(c, text=self.L("folder.label").upper(), bg=CARD, fg=MUTED, font=font(9, "bold")).pack(anchor="w")
+        # (1.2) scelta la cartella, il riquadro è una riga sola: il titolo non serve più
+        if not self.folder:
+            tk.Label(c, text=self.L("folder.label"), bg=CARD, fg=FG, font=serif(14)).pack(anchor="w", pady=(0, 8))
         r = tk.Frame(c, bg=CARD)
-        r.pack(fill="x", pady=(8, 0))
-        icona_(r, "cartella", BLU, CARD, 30).pack(side="left")
-        testo = str(self.folder) if self.folder else self.L("folder.none")
-        tk.Label(r, text=testo, bg=CARD, fg=FG if self.folder else FAINT, font=font(10),
-                 anchor="w", justify="left", wraplength=470).pack(side="left", padx=10, fill="x", expand=True)
-        b = Bottone(r, self.L("folder.choose"), self.scegli_cartella, colore=BLU, pieno=False, piccolo=True)
+        r.pack(fill="x")
+        icona_(r, "cartella", self.col_sez, CARD, 30).pack(side="left")
+        # pieno finché manca la cartella; poi solo contorno, così risalta "Avvia"
+        b = Bottone(r, self.L("folder.cambia" if self.folder else "folder.choose"), self.scegli_cartella,
+                    colore=self.col_sez, pieno=not self.folder, piccolo=True)
         b.pack(side="right")
         self.wid["scegli"] = b
         if self.folder:
-            a = Bottone(c, self.L("folder.open"), lambda: apri_in_esplora(self.folder),
+            a = Bottone(r, self.L("folder.apri"), lambda: apri_in_esplora(self.folder),
                         colore=MUTED, pieno=False, piccolo=True)
-            a.pack(anchor="w", pady=(8, 0))
+            a.pack(side="right", padx=(0, 8))
+            Suggerimento([a], self.L("folder.open"))
+        testo = str(self.folder) if self.folder else self.L("folder.none")
+        tk.Label(r, text=testo, bg=CARD, fg=FG if self.folder else FAINT, font=font(11),
+                 anchor="w", justify="left", wraplength=px(470)).pack(side="left", padx=10, fill="x", expand=True)
+        if not self.folder:
+            tk.Frame(c, bg=CARD, height=px(8)).pack()
+            self._aiuto(c, "cartella.win")
+        self.wid["esito"] = tk.Frame(c, bg=CARD)
+        self._mostra_esito()
+
+    def _mostra_esito(self):
+        """(1.2) A lavoro finito, in Suono: apre la cartella con i brani normalizzati o convertiti."""
+        f = self.wid.get("esito")
+        if not f or not f.winfo_exists():
+            return
+        for w in f.winfo_children():
+            w.destroy()
+        f.pack_forget()
+        if self.schermata != "suono" or self.running or not self.esito or not self.esito[0].is_dir():
+            return
+        dove, testo = self.esito
+        f.pack(fill="x", pady=(10, 0))
+        Bottone(f, self.L(testo), lambda: apri_in_esplora(dove), colore=self.col_sez,
+                pieno=False, piccolo=True).pack(side="left")
 
     # ── CONTROLLO LIBRERIA (stile CleanMyMac) ───────────────────────────────
     def _p_salute(self, f):
-        """Salute = controllo della libreria (stile CleanMyMac): una scansione,
-        poi si sistema voce per voce."""
-        self._sezione(f, self.L("sez.salute"), "salute", AMBRA)
-        lento = (self.L("ctl.tag.lento"), AMBRA)
-        tl = "%.1f" % self.v["targetLUFS"].get()
-
-        def gruppo(c, titolo):
-            tk.Label(c, text=titolo.upper(), bg=CARD, fg=FAINT, font=font(8, "bold")).pack(anchor="w", pady=(10, 2))
-
-        def voce(c, var, titolo, desc, badge=None):
-            Spunta(c, var, titolo, desc, badge=badge).pack(fill="x", pady=2)
-
-        # una sola scheda: a sinistra il controllo rapido, a destra l'approfondito
-        c = self._card(f)
-        self._titolo_card(c, self.L("ctl.label"), self.L("ctl.desc"))
-        colonne = tk.Frame(c, bg=CARD)
-        colonne.pack(fill="x")
-        colonne.columnconfigure(0, weight=1, uniform="col")
-        colonne.columnconfigure(1, weight=1, uniform="col")
-        sx = tk.Frame(colonne, bg=CARD)
-        sx.grid(row=0, column=0, sticky="nw", padx=(0, 14))
-        dx = tk.Frame(colonne, bg=CARD)
-        dx.grid(row=0, column=1, sticky="nw")
-
-        def voce(c, var, titolo, desc, badge=None):
-            Spunta(c, var, titolo, desc, badge=badge, wrap=340).pack(fill="x", pady=2)
-
-        gruppo(sx, self.L("ctl.rapido"))
-        voce(sx, self.v["ctlVuote"], self.L("ctl.vuote"), self.L("ctl.vuote.d"))
-        voce(sx, self.v["ctlLunghi"], self.L("ctl.lunghi"), self.L("ctl.lunghi.d"))
-        voce(sx, self.v["ctlLossy"], self.L("ctl.lossy"), self.L("ctl.lossy.d"))
-        voce(sx, self.v["ctlTagManc"], self.L("ctl.tagmanc"), self.L("ctl.tagmanc.d"))
-        gruppo(dx, self.L("ctl.appro"))
-        voce(dx, self.ctl_rotti, self.L("ctl.chk.rotti"), self.L("ctl.chk.rotti.h"), lento)
-        voce(dx, self.ctl_dop, self.L("ctl.chk.dop"), self.L("ctl.chk.dop.h"), lento)
-        voce(dx, self.ctl_mono, self.L("ctl.chk.mono"), self.L("ctl.chk.mono.h"), lento)
-        voce(dx, self.ctl_f24, self.L("ctl.chk.f24"), self.L("ctl.chk.f24.h"), lento)
-        # file ascoltati insieme (file rotti): default sul computer, come in Normalizza
-        Cursore(c, self.ctl_jobs, self.L("norm.jobs"), 1, max(4, self.cores), 1, "%.0f",
-                self.L("ctl.jobs.h", max(2, min(8, self.cores // 2)), self.cores)).pack(fill="x", pady=(12, 0))
-        # (1.1) memoria: i file già controllati e non cambiati non si riascoltano
-        Spunta(c, self.v["ctlMemoria"], self.L("ctl.memoria"), self.L("ctl.memoria.h")).pack(fill="x", pady=(8, 0))
+        """Salute = controllo della libreria: i controlli come rettangoli da spuntare
+        (la spiegazione compare in basso passandoci sopra), poi il resoconto."""
+        c = self._strumento(f, self.L("ctl.label"), self.L("ctl.sotto"), "controllo",
+                            lambda: self._opzioni(self.L("ctl.label"), self._opz_controllo))
+        griglia = tk.Frame(c, bg=CARD)
+        griglia.pack(fill="x", pady=(0, 6))
+        for i in range(4):
+            griglia.columnconfigure(i, weight=1, uniform="ctl")
+        voci = [(self.v["ctlVuote"], "ctl.vuote", "ctl.vuote.d", False, "c_cartella"),
+                (self.v["ctlLunghi"], "ctl.lunghi", "ctl.lunghi.d", False, "c_righello"),
+                (self.v["ctlLossy"], "ctl.lossy", "ctl.lossy.d", False, "c_nota"),
+                (self.v["ctlTagManc"], "ctl.tagmanc", "ctl.tagmanc.d", False, "c_tag"),
+                (self.ctl_rotti, "ctl.chk.rotti", "ctl.chk.rotti.h", True, "c_avviso"),
+                (self.ctl_dop, "ctl.chk.dop", "ctl.chk.dop.h", True, "c_doppi"),
+                (self.ctl_mono, "ctl.chk.mono", "ctl.chk.mono.h", True, "c_altop"),
+                (self.ctl_f24, "ctl.chk.f24", "ctl.chk.f24.h", True, "c_onda")]
+        for i, (var, tt, dd, lento, ic) in enumerate(voci):
+            self._tessera_ctl(griglia, var, self.L(tt), self.L(dd), lento, ic).grid(
+                row=i // 4, column=i % 4, sticky="nsew", padx=3, pady=3)
         self.wid["ctl_stato"] = tk.Frame(c, bg=CARD)
-        self.wid["ctl_stato"].pack(fill="x", pady=(10, 0))
+        self.wid["ctl_stato"].pack(fill="x", pady=(6, 0))
         self.wid["ctl_ris"] = tk.Frame(f, bg=BG)
         self.wid["ctl_ris"].pack(fill="x")
         self._ctl_disegna()
@@ -1188,6 +1793,70 @@ class FonoCleaner(tk.Tk):
         self.wid["rip"].pack(fill="x")
         self._rip_disegna()
         self._slot(f, "salute_rip")      # e qui quelle delle Riparazioni (Traktor)
+
+    def _tessera_ctl(self, f, var, titolo, desc, lento, icona="punto"):
+        """(1.2) Un controllo: icona e nome, "lento" se ascolta ogni file. Clic = acceso/spento:
+        acceso ha l'icona piena e il bordo colorato. Passandoci sopra, la spiegazione
+        compare nella barra in basso."""
+        fr = tk.Frame(f, bg=CARD, cursor="hand2", highlightthickness=1, highlightbackground=BORDER)
+        riga = tk.Frame(fr, bg=CARD)
+        riga.pack(fill="x", padx=8, pady=7)
+        porta = tk.Frame(riga, bg=CARD)
+        porta.pack(side="left")
+        testi = tk.Frame(riga, bg=CARD)
+        testi.pack(side="left", fill="x", expand=True, padx=(8, 0))
+        tl = tk.Label(testi, text=titolo, bg=CARD, fg=FG, font=serif(12), justify="left", anchor="w")
+        tl.pack(anchor="w", fill="x")
+        fr.bind("<Configure>", lambda e: tl.config(wraplength=max(60, e.width - px(52))), add="+")
+        parti = [fr, riga, porta, testi, tl]
+        lb = None
+        if lento:
+            lb = tk.Label(testi, text=self.L("ctl.tag.lento"), bg=CARD, fg=MUTED, font=font(9))
+            lb.pack(anchor="w")
+            parti.append(lb)
+        stato = {"ic": None}
+
+        def clic(_e=None):
+            if not getattr(self, "ctl_running", False):
+                var.set(not var.get())
+
+        def disegna(*_a):
+            if not fr.winfo_exists():
+                return
+            on = bool(var.get())
+            sfondo = CARD_HI if on else CARD
+            for w in (fr, riga, porta, testi, tl) + ((lb,) if lb else ()):
+                w.config(bg=sfondo)
+            fr.config(highlightbackground=self.col_sez if on else BORDER)
+            tl.config(fg=FG if on else MUTED)
+            if lb:
+                lb.config(fg=MUTED)
+            if stato["ic"] is not None:
+                stato["ic"].destroy()
+            ic = icona_(porta, icona, "#ffffff" if on else MUTED, sfondo, 24, fondo=self.col_sez if on else BORDER)
+            ic.pack()
+            ic.bind("<Button-1>", clic)
+            ic.bind("<Enter>", lambda e: self.status_lbl.config(text=desc))
+            ic.bind("<Leave>", lambda e: self._aggiorna_status())
+            stato["ic"] = ic
+
+        for w in parti:
+            w.bind("<Button-1>", clic)
+            w.bind("<Enter>", lambda e: self.status_lbl.config(text=desc))
+            w.bind("<Leave>", lambda e: self._aggiorna_status())
+        lega(fr, var, disegna)
+        disegna()
+        fr.tasto = clic
+        return fr
+
+    def _opz_controllo(self, c):
+        Cursore(c, self.ctl_jobs, self.L("norm.jobs"), 1, max(4, self.cores), 1, "%.0f",
+                self.L("ui.processi.h", self.jobs_consigliati)).pack(fill="x", pady=(0, 10))
+        # (1.1) memoria: i file già controllati e non cambiati non si ri-analizzano
+        r, d = self._riga(c, "opz.memoria")
+        Segmenti(d, self.v["ctlMemoria"], [(True, self.L("opz.salta")), (False, self.L("opz.ricontrolla"))]).pack(anchor="w")
+        Suggerimento([r], self.L("ctl.memoria.h"))
+        self._scelta_flac(c)
 
     def _op_salute(self, inizio, motore, args, su_riga, alla_fine, da_riparazioni=False):
         """Le operazioni di Salute usano lo stesso riquadro di avanzamento delle
@@ -1238,7 +1907,7 @@ class FonoCleaner(tk.Tk):
         aperto = getattr(self, attr)
         r = tk.Frame(c, bg=CARD, cursor="hand2")
         r.pack(fill="x")
-        a = tk.Label(r, text=titolo.upper(), bg=CARD, fg=MUTED, font=font(9, "bold"), cursor="hand2")
+        a = tk.Label(r, text=titolo, bg=CARD, fg=FG, font=serif(14), cursor="hand2")
         a.pack(side="left")
         b = tk.Label(r, text="−" if aperto else "+", bg=CARD, fg=FAINT, font=font(12, "bold"), cursor="hand2")
         b.pack(side="right")
@@ -1257,14 +1926,13 @@ class FonoCleaner(tk.Tk):
             w.destroy()
         c = self._card(box)
         self._titolo_card(c, self.L("rip.label"), self.L("rip.desc"))
+        self._aiuto(c, "riparazioni")
         bottoni = []
 
         def voce(titolo, desc, esito, col_esito, testo, cmd, colore):
-            tk.Label(c, text=titolo, bg=CARD, fg=FG, font=font(10, "bold")).pack(anchor="w", pady=(4, 0))
-            tk.Label(c, text=desc, bg=CARD, fg=FAINT, font=font(9), justify="left",
-                     wraplength=600).pack(anchor="w")
+            # (1.2) il nome e la spiegazione sono già nel titolo e nel "Come funziona"
             if esito:
-                tk.Label(c, text=esito, bg=CARD, fg=col_esito, font=font(9, "bold"), justify="left",
+                tk.Label(c, text=esito, bg=CARD, fg=col_esito, font=font(10, "bold"), justify="left",
                          wraplength=600).pack(anchor="w", pady=(4, 0))
             b = Bottone(c, testo, cmd, colore=colore)
             b.pack(anchor="w", pady=(10, 0))
@@ -1275,7 +1943,7 @@ class FonoCleaner(tk.Tk):
              None if n is None else (self.L("rip.traktor.trovati", n) if n else self.L("rip.traktor.nessuno")),
              AMBRA if n else ACCENT,
              self.L("ctl.correggi") if n else self.L("rip.cerca"),
-             self.correggi_traktor if n else self.cerca_traktor, AMBRA if n else ACCENT)
+             self.correggi_traktor if n else self.cerca_traktor, self.col_sez)
         self.wid["rip_btn"] = bottoni
         self.aggiorna_stato()
 
@@ -1383,7 +2051,7 @@ class FonoCleaner(tk.Tk):
         self._op_salute(self.L("f24.titolo"), "health",
                         ["--mode", "f24-azione", "--dir", str(self.folder), "--lista", lista,
                          "--ffmpeg", self.tools["ffmpeg"], "--ffprobe", self.tools["ffprobe"],
-                         "--jobs", str(int(self.ctl_jobs.get()))], su_riga, fine)
+                         "--jobs", str(int(self.ctl_jobs.get()))] + self.memoria_args(), su_riga, fine)
 
     def _ctl_disegna(self):
         st = self.wid.get("ctl_stato")
@@ -1391,7 +2059,7 @@ class FonoCleaner(tk.Tk):
             return
         for w in st.winfo_children():
             w.destroy()
-        b = Bottone(st, self.L("ctl.avvia"), self.start_controllo, colore=ACCENT)
+        b = Bottone(st, self.L("act.avvia"), self.start_controllo, colore=self.col_sez)
         b.pack(anchor="w")
         b.abilita(self.folder is not None and not self.running and not self.ctl_running and self.py_ok)
         self.wid["ctl_btn"] = b
@@ -1422,7 +2090,17 @@ class FonoCleaner(tk.Tk):
         except (ValueError, IndexError):
             return
         if t:
-            testo = f"{etichetta.rstrip('…').rstrip('.')} ({n} / {t} file)" if etichetta else None
+            # (1.2) tempo rimanente della fase: si riparte a ogni fase nuova;
+            # i file presi dalla memoria ("gia") non contano nel ritmo
+            if getattr(self, "_ctl_stima_fase", None) != fase:
+                self._ctl_stima = StimaTempo()
+                self._ctl_stima.parti()
+                self._ctl_stima_fase = fase
+            self._ctl_stima.passo(n, t, p[3] if len(p) > 3 else None, StimaTempo.quota(p))
+            eta = self._fmt_eta(self._ctl_stima.secondi())
+            testo = (f"{etichetta.rstrip('…').rstrip('.')} ({n} / {t} "
+                     + ("file" if self.L.lang == "it" else "files") + ")"
+                     + (f"  ·  {eta}" if eta else "")) if etichetta else None
             self._ctl_avanza(testo, da + (a - da) * n / t)
 
     def _ctl_calcola_fasi(self):
@@ -1442,6 +2120,7 @@ class FonoCleaner(tk.Tk):
         fasi.setdefault("nomi", (fine_scan, fine_scan))
         fasi.setdefault("loud", (fine_scan, fine_scan))
         self.ctl_fasi = fasi
+        self._ctl_stima_fase = None          # (1.2) tempo rimanente: si riparte a ogni controllo
 
     def start_controllo(self):
         if not self.folder or self.running or self.ctl_running or not self.py_ok:
@@ -1636,7 +2315,8 @@ class FonoCleaner(tk.Tk):
                 d["elenchi"]["doppioni"] = [f"{s}%  {a}  ⇆  {b}" for a, b, s in self.coppie]
                 passo_mono()
             self.ctl_runner.start("health", ["--mode", "doppioni", "--dir", base, "--ffmpeg", self.tools["ffmpeg"],
-                                             "--ffprobe", self.tools["ffprobe"]] + self.memoria_args(), riga, fine)
+                                             "--ffprobe", self.tools["ffprobe"], "--jobs", str(int(self.ctl_jobs.get()))]
+                                  + self.memoria_args(), riga, fine)
 
         def passo_mono():
             if self.ctl_annullato:
@@ -1656,7 +2336,8 @@ class FonoCleaner(tk.Tk):
             def fine(_rc):
                 d["mono"] = lista
                 passo_f24()
-            self.ctl_runner.start("health", ["--mode", "mono", "--dir", base, "--ffmpeg", self.tools["ffmpeg"]]
+            self.ctl_runner.start("health", ["--mode", "mono", "--dir", base, "--ffmpeg", self.tools["ffmpeg"],
+                                             "--jobs", str(int(self.ctl_jobs.get()))]
                                   + self.memoria_args(), riga, fine)
 
         def passo_f24():
@@ -1692,6 +2373,8 @@ class FonoCleaner(tk.Tk):
         Spunta accesa: i file già controllati e non cambiati non si riascoltano.
         Spenta: si ascolta tutto e la memoria si aggiorna."""
         a = ["--memoria", str(dati_dir() / "memoria_salute.json")]
+        # (1.2) compressione FLAC per Riporta a 16 bit e Correggi (8 o 5)
+        a += ["--flac", str(int(self.v["flacLivello"].get()))]
         return a if self.v["ctlMemoria"].get() else a + ["--ricontrolla"]
 
     @staticmethod
@@ -1805,11 +2488,11 @@ class FonoCleaner(tk.Tk):
             # restano i risultati, senza una barra al 100% che ripete "finito"
             testa = tk.Frame(c, bg=CARD)
             testa.pack(fill="x")
-            tk.Label(testa, text=self.L("prog.progress"), bg=CARD, fg=MUTED, font=font(9, "bold")).pack(side="left")
+            tk.Label(testa, text=self.L("prog.progress"), bg=CARD, fg=FG, font=serif(14)).pack(side="left")
             Bottone(testa, self.L("ctrl.interrompi"), self.stop_controllo, colore=ROSSO,
                     pieno=False, piccolo=True).pack(side="right", padx=4)
             cont = tk.Label(testa, text=f"{round(100 * self.ctl_prog)}%",
-                            bg=CARD, fg=FG, font=font(10, "normal", F_MONO))
+                            bg=CARD, fg=FG, font=font(11, "normal", F_MONO))
             cont.pack(side="right")
             self.wid["ctl_cont"] = cont
             bar = ttk.Progressbar(c, style="D.Horizontal.TProgressbar", maximum=1000)
@@ -1820,7 +2503,7 @@ class FonoCleaner(tk.Tk):
             fr = tk.Frame(c, bg=LOG_BG)
             fr.pack(fill="x")
             self.wid["ctl_fase"] = tk.Label(fr, text=self.ctl_fase, bg=LOG_BG, fg=LOG_FG,
-                                            font=(F_MONO, 9), anchor="w", padx=10, pady=8)
+                                            font=(F_MONO, 10), anchor="w", padx=10, pady=8)
             self.wid["ctl_fase"].pack(fill="x")
             return
         n = self._da_sistemare(d)
@@ -1834,9 +2517,9 @@ class FonoCleaner(tk.Tk):
             tt = tk.Frame(top, bg=CARD)
             tt.pack(side="left", padx=10)
             tk.Label(tt, text=self.L("ctl.ok") if n == 0 else self.L("ctl.dasistemare", n), bg=CARD, fg=FG,
-                     font=font(14, "bold")).pack(anchor="w")
+                     font=serif(16)).pack(anchor="w")
             tk.Label(tt, text=self.L("ctl.riassunto", d["audio"][0], peso(d["audio"][1])), bg=CARD, fg=MUTED,
-                     font=font(9)).pack(anchor="w")
+                     font=font(10)).pack(anchor="w")
 
         ign = self.ctl_ignorati
 
@@ -1848,9 +2531,10 @@ class FonoCleaner(tk.Tk):
             r.pack(fill="x", pady=2)
             icona_(r, "punto", col, CARD, 14).pack(side="left", padx=(2, 10))
             if voce:
-                x = tk.Label(r, text=self.L("ctl.ignora.breve"), bg=CARD, fg=FAINT, font=font(9), cursor="hand2")
+                x = tk.Label(r, text=self.L("ctl.ignora.breve"), bg=CARD, fg=FAINT, font=font(10), cursor="hand2")
                 x.pack(side="right", padx=(8, 0))
                 x.bind("<Button-1>", lambda e, v=voce: self._ignora(v))
+                x.tasto = lambda v=voce: self._ignora(v)
             if azione:                       # stesso pulsante del resto dell'app
                 b = Bottone(r, azione, cmd, colore=ACCENT)
                 b.pack(side="right")
@@ -1859,8 +2543,8 @@ class FonoCleaner(tk.Tk):
                 b2 = Bottone(r, azione2, cmd2, colore=ACCENT)
                 b2.pack(side="right", padx=(0, 6))
                 b2.abilita(not self.running)
-            tk.Label(r, text=valore, bg=CARD, fg=MUTED, font=font(10, "bold", F_MONO)).pack(side="right", padx=10)
-            tk.Label(r, text=titolo, bg=CARD, fg=FG, font=font(10), anchor="w").pack(side="left")
+            tk.Label(r, text=valore, bg=CARD, fg=MUTED, font=font(11, "bold", F_MONO)).pack(side="right", padx=10)
+            tk.Label(r, text=titolo, bg=CARD, fg=FG, font=font(11), anchor="w").pack(side="left")
 
         tl = "%.1f" % self.v["targetLUFS"].get()
         # riepilogo: una riga per voce. I pulsanti agiscono qui, solo per ciò che fa Salute
@@ -1884,14 +2568,15 @@ class FonoCleaner(tk.Tk):
         if ign:
             r = tk.Frame(c, bg=CARD)
             r.pack(anchor="w", pady=(6, 0))
-            tk.Label(r, text=self.L("ctl.ignorate", len(ign)), bg=CARD, fg=FAINT, font=font(9)).pack(side="left")
-            m = tk.Label(r, text=self.L("ctl.mostra"), bg=CARD, fg=BLU, font=font(9, "bold"), cursor="hand2")
+            tk.Label(r, text=self.L("ctl.ignorate", len(ign)), bg=CARD, fg=FAINT, font=font(10)).pack(side="left")
+            m = tk.Label(r, text=self.L("ctl.mostra"), bg=CARD, fg=BLU, font=font(10, "bold"), cursor="hand2")
             m.pack(side="left", padx=6)
             m.bind("<Button-1>", lambda e: self._ignora(None))
+            m.tasto = lambda: self._ignora(None)
         # (1.2) tolta la riga "Non controllati: …": le spunte sopra lo dicono già
         if d.get("memo") and not sistemando:
             tk.Label(c, text=self.L("ctl.memo", d["memo"]), bg=CARD, fg=FAINT,
-                     font=font(9), justify="left", wraplength=600).pack(anchor="w", pady=(4, 0))
+                     font=font(10), justify="left", wraplength=600).pack(anchor="w", pady=(4, 0))
 
         # resoconto: i file di ogni voce, in sezioni che si aprono e si chiudono
         el = d["elenchi"]
@@ -1909,12 +2594,12 @@ class FonoCleaner(tk.Tk):
         if sezioni:
             rh = tk.Frame(c, bg=CARD)
             rh.pack(fill="x", pady=(10, 0))
-            tk.Label(rh, text=self.L("ctl.resoconto").upper(), bg=CARD, fg=FAINT,
-                     font=font(8, "bold")).pack(side="left")
+            tk.Label(rh, text=self.L("ctl.resoconto"), bg=CARD, fg=FG,
+                     font=serif(14)).pack(side="left")
             if self.ctl_sezioni_aperte:
                 # (1.2) con una sezione aperta (anche di migliaia di righe) si richiude tutto da qui
                 rid = tk.Label(rh, text="▴ " + self.L("ctl.riduci"), bg=CARD, fg=BLU,
-                               font=font(9, "bold"), cursor="hand2")
+                               font=font(10, "bold"), cursor="hand2")
                 rid.pack(side="right")
 
                 def riduci(_e=None):
@@ -1923,7 +2608,7 @@ class FonoCleaner(tk.Tk):
                 rid.bind("<Button-1>", riduci)
             fr = tk.Frame(c, bg=LOG_BG)
             fr.pack(fill="x", pady=(6, 0))
-            txt = tk.Text(fr, height=14, bg=LOG_BG, fg=LOG_FG, font=(F_MONO, 9), relief="flat", bd=0,
+            txt = tk.Text(fr, height=14, bg=LOG_BG, fg=LOG_FG, font=(F_MONO, 10), relief="flat", bd=0,
                           wrap="none", padx=10, pady=8, cursor="arrow", highlightthickness=0)
             sy = tk.Scrollbar(fr, command=txt.yview, width=10, bg=BG, troughcolor=LOG_BG, relief="flat", bd=0)
             txt.configure(yscrollcommand=sy.set)
@@ -1939,7 +2624,7 @@ class FonoCleaner(tk.Tk):
                     txt.insert("end", "    " + x + "\n", (corpo,))
                 if nn > len(righe):
                     txt.insert("end", "    " + self.L("ctl.altri", nn - len(righe)) + "\n", (corpo,))
-                txt.tag_configure(head, foreground=FG, font=(F_MONO, 9, "bold"))
+                txt.tag_configure(head, foreground=FG, font=(F_MONO, 10, "bold"))
                 txt.tag_configure(corpo, elide=not aperta)
 
                 def apri(_e, k=chiave):
@@ -1955,65 +2640,121 @@ class FonoCleaner(tk.Tk):
 
     # ── SUONO ───────────────────────────────────────────────────────────────
     def _p_suono(self, f):
-        self._sezione(f, self.L("sez.suono"), "suono", ACCENT)
-        # Ricampiona e converti: scopo principale 192/96 -> 48 o 44.1
-        c = self._card(f)
-        self._titolo_card(c, self.L("rs.label"), self.L("rs.desc"))
-        tk.Label(c, text=self.L("rs.freq"), bg=CARD, fg=FG, font=font(10, "bold")).pack(anchor="w")
-        Scelta(c, self.v["resampleTarget"], [(48000, "48 kHz"), (44100, "44.1 kHz"), (0, self.L("cv.uguale"))],
-               orizzontale=True).pack(anchor="w", pady=3)
-        self.wid["rs_hint"] = tk.Label(c, bg=CARD, fg=FAINT, font=font(9), justify="left", wraplength=600)
-        self.wid["rs_hint"].pack(anchor="w", pady=(0, 10))
-        tk.Label(c, text=self.L("cv.formato"), bg=CARD, fg=FG, font=font(10, "bold")).pack(anchor="w")
-        Scelta(c, self.v["convFormato"], [("same", self.L("cv.uguale")), ("flac", "FLAC"), ("aiff", "AIFF"),
-                                          ("wav", "WAV")], orizzontale=True).pack(anchor="w", pady=3)
-        tk.Label(c, text=self.L("cv.formato.h"), bg=CARD, fg=FAINT, font=font(9), justify="left",
-                 wraplength=600).pack(anchor="w", pady=(0, 6))
-        # compressione FLAC: compare solo scegliendo FLAC
-        self.wid["flac_box"] = tk.Frame(c, bg=CARD)
-        self.wid["flac_box"].pack(fill="x", pady=(0, 4))
-        tk.Label(c, text=self.L("cv.bit"), bg=CARD, fg=FG, font=font(10, "bold")).pack(anchor="w")
-        Scelta(c, self.v["convBits"], [(0, self.L("cv.uguale")), (24, "24 bit"), (16, "16 bit")],
-               orizzontale=True).pack(anchor="w", pady=3)
-        self.wid["bit_hint"] = tk.Label(c, bg=CARD, fg=FAINT, font=font(9), justify="left", wraplength=600)
-        self.wid["bit_hint"].pack(anchor="w", pady=(0, 6))
-        self.wid["cv_niente"] = tk.Label(c, bg=CARD, fg=AMBRA, font=font(9), justify="left", wraplength=600)
-        self.wid["cv_niente"].pack(anchor="w", pady=(0, 6))
-        self._hint_freq()
-        Cursore(c, self.rs_jobs, self.L("norm.jobs"), 1, 8, 1, "%.0f", self.L("cv.jobs.h")).pack(fill="x", pady=(0, 10))
-        Spunta(c, self.v["resampleInplace"], self.L("rs.inplace"), self.L("rs.inplace.off"),
-               on_change=lambda: self._conferma_inplace("resampleInplace", "confirm.rs.body"), colore=ROSSO).pack(fill="x")
-        self.wid["rs_btn"] = self._azioni(f, (self.L("act.preview"), lambda: self.start_resample(True), BLU, False),
-                                          (self.L("rs.resample"), lambda: self.start_resample(False), ACCENT, True))
+        # (1.2) ogni strumento: nome, cosa fa, Come funziona, Opzioni e i pulsanti
+        c = self._strumento(f, self.L("rs.label"), self.L("rs.sotto"), "ricampiona",
+                            lambda: self._opzioni(self.L("rs.label"), self._opz_ricampiona,
+                                                  ("Guide EN-ITA.html", "s3")))
+        self.wid["rs_btn"] = self._azioni(c, (self.L("act.preview"), lambda: self.start_resample(True), self.col_sez, False),
+                                          (self.L("act.avvia"), lambda: self.start_resample(False), self.col_sez, True))
         if not self.boot_running and not self.rs_ok():
             # spiego perché il pulsante è spento
-            tk.Label(f, text=self.L("rs.nosox"), bg=BG, fg=AMBRA, font=font(9), justify="left",
-                     wraplength=640).pack(anchor="w", pady=(2, 0))
+            tk.Label(c, text=self.L("rs.nosox"), bg=CARD, fg=AMBRA, font=font(10), justify="left",
+                     wraplength=px(600)).pack(anchor="w", pady=(4, 0))
         self._slot(f, "ricampiona")
 
-        # Normalizza
-        c = self._card(f, pady=(16, 8))
-        self._titolo_card(c, self.L("norm.params"))
-        Cursore(c, self.v["targetLUFS"], self.L("norm.target"), -24, -9, 0.5, "%.1f LUFS",
-                self.L("norm.target.hint")).pack(fill="x", pady=(4, 10))
-        Cursore(c, self.v["ceiling"], self.L("norm.ceiling"), -3, 0, 0.1, "%.1f dBTP",
-                self.L("norm.ceiling.hint")).pack(fill="x", pady=(0, 10))
-        self.wid["lr"] = Spunta(c, self.v["lrEnabled"], self.L("norm.lr"),
-                                self.L("norm.lr.on") if self.v["lrEnabled"].get() else self.L("norm.lr.off"))
-        self.wid["lr"].pack(fill="x", pady=(0, 8))
-        Cursore(c, self.v["lrThreshold"], self.L("norm.lrthr"), 0, 3, 0.1, "%.1f dB",
-                self.L("norm.lrthr.hint")).pack(fill="x", pady=(0, 10))
-        Cursore(c, self.jobs, self.L("norm.jobs"), 1, max(4, self.cores), 1, "%.0f",
-                self.L("norm.jobs.hint", self.cores)).pack(fill="x", pady=(0, 10))
-        Spunta(c, self.v["normSaltaGia"], self.L("norm.gia"), self.L("norm.gia.h")).pack(fill="x", pady=(0, 10))
-        Spunta(c, self.v["normInplace"], self.L("norm.inplace"), self.L("norm.inplace.off"),
-               on_change=lambda: self._conferma_inplace("normInplace", "confirm.norm.body"), colore=ROSSO).pack(fill="x")
-        self.wid["nm_btn"] = self._azioni(f, (self.L("act.preview"), lambda: self.start_normalize(True), BLU, False),
-                                          (self.L("norm.normalize"), lambda: self.start_normalize(False), ACCENT, True))
+        c = self._strumento(f, self.L("norm.params"), self.L("norm.sotto"), "normalizza",
+                            lambda: self._opzioni(self.L("norm.params"), self._opz_normalizza,
+                                                  ("Guide EN-ITA.html", "s1")), pady=(16, 8))
+        self.wid["nm_btn"] = self._azioni(c, (self.L("act.preview"), lambda: self.start_normalize(True), self.col_sez, False),
+                                          (self.L("act.avvia"), lambda: self.start_normalize(False), self.col_sez, True))
         self._slot(f, "normalizza")
-        self.wid["fine"] = tk.Frame(f, bg=BG)
-        self.wid["fine"].pack(fill="x")
-        self._passo_finale()
+
+    def _titoletto(self, c, chiave):
+        tk.Label(c, text=self.L(chiave), bg=CARD, fg=FG, font=serif(13)).pack(anchor="w", pady=(2, 4))
+
+    def _riga(self, c, chiave, pady=(0, 10)):
+        """(1.2) Riga delle Opzioni: nome a sinistra (colonna fissa), scelta a destra."""
+        r = tk.Frame(c, bg=CARD)
+        r.pack(fill="x", pady=pady)
+        r.columnconfigure(0, minsize=px(200))
+        nome = tk.Label(r, text=self.L(chiave), bg=CARD, fg=MUTED, font=serif(13), anchor="w")
+        nome.grid(row=0, column=0, sticky="w")
+        destra = tk.Frame(r, bg=CARD)
+        destra.nome = nome
+        destra.grid(row=0, column=1, sticky="w")
+        return r, destra
+
+    def _scelta_flac(self, c):
+        """(1.2) Compressione FLAC di Normalizza, Riporta a 16 bit e Correggi: 8 o 5."""
+        r, destra = self._riga(c, "flac.liv", pady=(0, 2))
+        Segmenti(destra, self.v["flacLivello"], [(8, self.L("flac.8")), (5, self.L("flac.5"))]).pack(anchor="w")
+        tk.Label(r, text=self.L("flac.liv.h"), bg=CARD, fg=FAINT, font=font(9)).grid(row=1, column=1, sticky="w", pady=(2, 8))
+
+    def _opz_ricampiona(self, c):
+        r, d = self._riga(c, "rs.freq")
+        Segmenti(d, self.v["resampleTarget"], [(48000, "48 kHz"), (44100, "44.1 kHz"), (0, self.L("cv.uguale"))]).pack(anchor="w")
+        Suggerimento([r], self.L("rs.freq.48"))
+        r, d = self._riga(c, "cv.formato")
+        Segmenti(d, self.v["convFormato"], [("same", self.L("cv.uguale")), ("flac", "FLAC"), ("aiff", "AIFF"),
+                                            ("wav", "WAV")]).pack(anchor="w")
+        Suggerimento([r], self.L("cv.formato.h"))
+        # compressione FLAC: compare solo scegliendo FLAC
+        self.wid["flac_box"] = tk.Frame(c, bg=CARD)
+        self.wid["flac_box"].pack(fill="x")
+        r, d = self._riga(c, "cv.bit")
+        Segmenti(d, self.v["convBits"], [(0, self.L("cv.uguale")), (24, "24 bit"), (16, "16 bit")]).pack(anchor="w")
+        Suggerimento([r], self.L("cv.bit.h"))
+        self.wid["cv_niente"] = tk.Label(c, bg=CARD, fg=AMBRA, font=font(10), justify="left", wraplength=px(560))
+        self.wid["cv_niente"].pack(anchor="w", pady=(0, 6))
+        self.wid["rs_jobs_riga"] = Cursore(c, self.rs_jobs, self.L("norm.jobs"), 1, 8, 1, "%.0f",
+                                           self.L("ui.processi.h", self.jobs_consigliati))
+        self.wid["rs_jobs_riga"].pack(fill="x", pady=(0, 10))
+        self._hint_freq()
+        tk.Frame(c, bg=BORDER, height=1).pack(fill="x", pady=(0, 10))
+        self._riga_originali(c, "resampleInplace", "opz.rs.copia", "rs.inplace.off", "confirm.rs.body")
+
+    def _opz_normalizza(self, c):
+        # (1.2) ogni scelta è una riga: nome a sinistra, voci a destra, stesso carattere per tutte
+        Cursore(c, self.v["targetLUFS"], self.L("norm.target"), -24, -9, 0.5, "%.1f LUFS",
+                self.L("norm.target.h")).pack(fill="x", pady=(0, 10))
+        Cursore(c, self.v["ceiling"], self.L("norm.ceiling"), -3, 0, 0.1, "%.1f dBTP",
+                self.L("norm.ceiling.h")).pack(fill="x", pady=(0, 10))
+        tk.Frame(c, bg=BORDER, height=1).pack(fill="x", pady=(0, 10))
+        r, d = self._riga(c, "opz.lr")
+        Segmenti(d, self.v["lrEnabled"], [(False, self.L("opz.lr.no")), (True, self.L("opz.lr.si"))]).pack(anchor="w")
+        self.wid["lr"] = Suggerimento([r], self.L("norm.lr.on") if self.v["lrEnabled"].get() else self.L("norm.lr.off"))
+        soglia = tk.Frame(c, bg=CARD)
+        soglia.pack(fill="x")
+        Cursore(soglia, self.v["lrThreshold"], self.L("norm.lrthr"), 0, 3, 0.1, "%.1f dB",
+                self.L("norm.lrthr.hint")).pack(fill="x", pady=(0, 10))
+        jobs = Cursore(c, self.jobs, self.L("norm.jobs"), 1, max(4, self.cores), 1, "%.0f",
+                       self.L("ui.processi.h", self.jobs_consigliati))
+        jobs.pack(fill="x", pady=(0, 10))
+
+        def mostra_soglia(*_a):          # la soglia serve solo se si corregge
+            if not soglia.winfo_exists():
+                return
+            if self.v["lrEnabled"].get():
+                soglia.pack(fill="x", before=jobs)
+            else:
+                soglia.pack_forget()
+        lega(soglia, self.v["lrEnabled"], mostra_soglia)
+        mostra_soglia()
+        tk.Frame(c, bg=BORDER, height=1).pack(fill="x", pady=(0, 10))
+        r, d = self._riga(c, "opz.gia")
+        Segmenti(d, self.v["normSaltaGia"], [(True, self.L("opz.salta")), (False, self.L("opz.rifai"))]).pack(anchor="w")
+        Suggerimento([r], self.L("norm.gia.h"))
+        self._scelta_flac(c)
+        tk.Frame(c, bg=BORDER, height=1).pack(fill="x", pady=(0, 10))
+        self._riga_originali(c, "normInplace", "opz.norm.copia", "norm.inplace.off", "confirm.norm.body")
+
+    def _riga_originali(self, c, chiave, copia, aiuto, conferma):
+        """(1.2) Originali: copia (di base) o Sovrascrivi, in rosso, che chiede conferma."""
+        r, d = self._riga(c, "opz.orig", pady=(0, 2))
+        Segmenti(d, self.v[chiave], [(False, self.L(copia)), (True, self.L("opz.sovrascrivi"))],
+                 on_change=lambda: self._conferma_inplace(chiave, conferma), colori={True: ROSSO}).pack(anchor="w")
+        Suggerimento([r], self.L(aiuto))
+        avviso = tk.Label(r, bg=CARD, fg=ROSSO, font=font(9), justify="left", wraplength=px(380))
+
+        def aggiorna(*_a):
+            if avviso.winfo_exists():
+                if self.v[chiave].get():
+                    avviso.config(text=self.L("rs.inplace.on"))
+                    avviso.grid(row=1, column=1, sticky="w", pady=(3, 0))
+                else:
+                    avviso.grid_remove()
+        lega(avviso, self.v[chiave], aggiorna)
+        aggiorna()
 
     def conv_suffisso(self):
         """Suffisso della cartella di uscita, uguale a quello di convert.py."""
@@ -2041,7 +2782,16 @@ class FonoCleaner(tk.Tk):
             w.config(text=self.L("cv.bit.16") if int(self.v["convBits"].get()) == 16 else self.L("cv.bit.h"))
         w = wid.get("cv_niente")
         if w and w.winfo_exists():
-            w.config(text="" if self.conv_suffisso() else self.L("cv.niente"))
+            # (1.2) l'avviso occupa spazio solo quando serve
+            if self.conv_suffisso():
+                w.pack_forget()
+            else:
+                w.config(text=self.L("cv.niente"))
+                dopo = wid.get("rs_jobs_riga")
+                if dopo is not None and dopo.winfo_exists():
+                    w.pack(anchor="w", pady=(0, 6), before=dopo)
+                else:
+                    w.pack(anchor="w", pady=(0, 6))
         box = wid.get("flac_box")
         if box and box.winfo_exists():
             vuoto = not box.winfo_children()
@@ -2056,10 +2806,9 @@ class FonoCleaner(tk.Tk):
             self.aggiorna_stato()
 
     def _hint_lr(self):
-        lr = getattr(self, "wid", {}).get("lr")
-        if lr and lr.winfo_exists():
-            for w in lr.grid_slaves(row=1, column=1):
-                w.config(text=self.L("norm.lr.on") if self.v["lrEnabled"].get() else self.L("norm.lr.off"))
+        lr = getattr(self, "wid", {}).get("lr")      # (1.2) il suggerimento della riga L/R
+        if isinstance(lr, Suggerimento):
+            lr.testo = self.L("norm.lr.on") if self.v["lrEnabled"].get() else self.L("norm.lr.off")
 
     def _conferma_inplace(self, chiave, corpo):
         """Accendere "sovrascrivi gli originali" chiede conferma, come sul Mac."""
@@ -2070,88 +2819,80 @@ class FonoCleaner(tk.Tk):
         if not ok:
             self.v[chiave].set(False)
 
-    def _passo_finale(self):
-        """Verifica e cancellazione originali: dopo una normalizzazione vera in -NORM."""
-        f = self.wid.get("fine")
-        if not f or not f.winfo_exists():
-            return
-        for w in f.winfo_children():
-            w.destroy()
-        if not (self.op == "normalizza" and self.finished and not self.is_dry
-                and not self.v["normInplace"].get() and self.folder):
-            return
-        c = self._card(f)
-        self._titolo_card(c, self.L("fin.label"), self.L("fin.desc"))
-        r = tk.Frame(c, bg=CARD)
-        r.pack(fill="x")
-        Bottone(r, self.L("fin.verify"), self.verifica_norm, colore=BLU, pieno=False, piccolo=True).pack(side="left")
-        Bottone(r, self.L("folder.openNorm"), self.apri_norm, colore=MUTED, pieno=False, piccolo=True).pack(side="left", padx=8)
-        Bottone(r, self.L("fin.delete"), self.cancella_originali, colore=ROSSO, pieno=False, piccolo=True).pack(side="right")
-        if self.verifica_txt:
-            tk.Label(c, text=self.verifica_txt, bg=CARD, fg=ACCENT if self.verifica_txt.startswith("✓") else AMBRA,
-                     font=font(10, "bold")).pack(anchor="w", pady=(8, 0))
-        tk.Label(c, text=self.L("fin.delete.sub"), bg=CARD, fg=FAINT, font=font(9)).pack(anchor="w", pady=(6, 0))
-
     # ── ORDINE ──────────────────────────────────────────────────────────────
     def _p_ordine(self, f):
-        self._sezione(f, self.L("sez.ordine"), "ordine", BLU)
-        c = self._card(f)
-        self._titolo_card(c, self.L("cl.what"), self.L("cl.desc"))
-        for k, t, h in [("pulDotUnderscore", self.L("cl.dotunder"), self.L("cl.dotunder.h")),
-                        ("pulDsStore", self.L("cl.dsstore"), self.L("cl.dsstore.h")),
-                        ("pulNonAudio", self.L("cl.nonaudio"), self.L("cl.nonaudio.h")),
-                        ("pulCustom", self.L("cl.custom"), self.L("cl.custom.h"))]:
-            Spunta(c, self.v[k], t, h).pack(fill="x", pady=4)
-        e = tk.Entry(c, textvariable=self.v["pulExt"], bg=BG, fg=FG, insertbackground=FG, relief="flat",
-                     font=font(10), highlightthickness=1, highlightbackground=BORDER, highlightcolor=BLU)
-        e.pack(fill="x", padx=(28, 0), pady=(2, 0), ipady=4)
-        tk.Label(c, text=self.L("cl.custom.note"), bg=CARD, fg=FAINT, font=font(9), justify="left",
-                 wraplength=580).pack(anchor="w", padx=(28, 0), pady=(2, 10))
-        tk.Label(c, text=self.L("cl.mode"), bg=CARD, fg=FG, font=font(10, "bold")).pack(anchor="w")
-        Scelta(c, self.v["pulCancella"], [(False, self.L("cl.mode.quar")), (True, self.L("cl.mode.del"))],
-               orizzontale=True).pack(anchor="w", pady=3)
-        self.wid["cl_hint"] = tk.Label(c, bg=CARD, font=font(9), justify="left", wraplength=600)
-        self.wid["cl_hint"].pack(anchor="w")
-        self._hint_pulizia()
+        # (1.2) Pulizia, Rinomina e Tag: nome, cosa fa, Opzioni e il pulsante
+        c = self._strumento(f, self.L("str.pulizia"), self.L("cl.sotto"), "pulizia",
+                            lambda: self._opzioni(self.L("str.pulizia"), self._opz_pulizia))
         self.wid["cl_btn"] = self._azioni(
-            f, (self.L("cl.delete") if self.v["pulCancella"].get() else self.L("cl.quar"),
-             lambda: self.start_cleanup(False), ROSSO if self.v["pulCancella"].get() else ACCENT, True))
+            c, (self.L("cl.delete") if self.v["pulCancella"].get() else self.L("cl.quar"),
+                lambda: self.start_cleanup(False), ROSSO if self.v["pulCancella"].get() else self.col_sez, True))
         self._slot(f, "pulizia")
 
-        c = self._card(f, pady=(16, 8))
-        self._titolo_card(c, self.L("ren.chain"), self.L("ren.chain.desc"))
-        for k, t, h in [("renSpeciali", "ren.special", "ren.special.h"),
-                        ("renBackslash", "ren.backslash", "ren.backslash.h"),
-                        ("renUnderscore", "ren.underscore", "ren.underscore.h"),
-                        ("renMarcatori", "ren.markers", "ren.markers.h"),
-                        ("renVirgola", "ren.comma", "ren.comma.h"),
-                        ("renSpazi", "ren.spaces", "ren.spaces.h"),
-                        ("renCapCartelle", "ren.capfold", "ren.capfold.h"),
-                        ("renCapFile", "ren.capfile", "ren.capfile.h")]:
-            Spunta(c, self.v[k], self.L(t), self.L(h)).pack(fill="x", pady=3)
-        self.wid["ren_btn"] = self._azioni(f, (self.L("act.apply"), lambda: self.start_rename(False), ACCENT, True))
+        c = self._strumento(f, self.L("str.rinomina"), self.L("ren.sotto"), "rinomina",
+                            lambda: self._opzioni(self.L("str.rinomina"), self._opz_rinomina), pady=(16, 8))
+        self.wid["ren_btn"] = self._azioni(c, (self.L("act.apply"), lambda: self.start_rename(False), self.col_sez, True))
         self._slot(f, "rinomina")
 
-        # Tag (1.1): pulizia e maiuscole dei metadati
-        c = self._card(f, pady=(16, 8))
-        self._titolo_card(c, self.L("tag.titolo"), self.L("tag.desc"))
-        Spunta(c, self.v["tagPulisci"], self.L("tag.pulisci"), self.L("tag.pulisci.h")).pack(fill="x", pady=3)
-        sub = tk.Frame(c, bg=CARD)
-        Spunta(sub, self.v["tagExtra"], self.L("tag.extra"), self.L("tag.extra.h")).pack(fill="x", pady=3)
-        Spunta(sub, self.v["tagDJ"], self.L("tag.dj"), self.L("tag.dj.h")).pack(fill="x", pady=3)
-        mai = Spunta(c, self.v["tagMaiuscole"], self.L("tag.maiuscole"), self.L("tag.maiuscole.h"))
-        mai.pack(fill="x", pady=3)
-        self.wid["tag_sub"], self.wid["tag_mai"] = sub, mai
-        self._mostra_tag_extra()
-        self.wid["tag_btn"] = self._azioni(f, (self.L("act.apply"), self.chiedi_tag, ACCENT, True))
+        c = self._strumento(f, self.L("str.tag"), self.L("tag.sotto"), "tag",
+                            lambda: self._opzioni(self.L("str.tag"), self._opz_tag), pady=(16, 8))
+        self.wid["tag_btn"] = self._azioni(c, (self.L("act.apply"), self.chiedi_tag, self.col_sez, True))
         self._slot(f, "tag")
+
+    def _opz_pulizia(self, c):
+        self._titoletto(c, "cl.what")
+        for k, tt, h in [("pulDotUnderscore", self.L("cl.dotunder"), self.L("cl.dotunder.h")),
+                         ("pulDsStore", self.L("cl.dsstore"), self.L("cl.dsstore.h")),
+                         ("pulNonAudio", self.L("cl.nonaudio"), self.L("cl.nonaudio.h")),
+                         ("pulCustom", self.L("cl.custom"), self.L("cl.custom.h"))]:
+            Spunta(c, self.v[k], tt, h).pack(fill="x", pady=4)
+        e = tk.Entry(c, textvariable=self.v["pulExt"], bg=BG, fg=FG, insertbackground=FG, relief="flat",
+                     font=font(11), highlightthickness=1, highlightbackground=BORDER, highlightcolor=BLU)
+        e.pack(fill="x", padx=(28, 0), pady=(2, 10), ipady=4)
+        Suggerimento([e], self.L("cl.custom.note"))
+        r, d = self._riga(c, "cl.mode", pady=(8, 4))
+        Segmenti(d, self.v["pulCancella"], [(False, self.L("cl.mode.quar")), (True, self.L("cl.mode.del"))]).pack(anchor="w")
+        Suggerimento([r], self.L("cl.mode.quar.h"))
+        self.wid["cl_hint"] = tk.Label(c, bg=CARD, font=font(10), justify="left", wraplength=px(560))
+        self.wid["cl_hint"].pack(anchor="w")
+        self._hint_pulizia()
+
+    def _opz_rinomina(self, c):
+        self._titoletto(c, "ren.gruppo.car")
+        for k, tt, h in [("renSpeciali", "ren.special", "ren.special.h"),
+                         ("renBackslash", "ren.backslash", "ren.backslash.h"),
+                         ("renUnderscore", "ren.underscore", "ren.underscore.h"),
+                         ("renMarcatori", "ren.markers", "ren.markers.h"),
+                         ("renVirgola", "ren.comma", "ren.comma.h"),
+                         ("renSpazi", "ren.spaces", "ren.spaces.h")]:
+            Spunta(c, self.v[k], self.L(tt), self.L(h)).pack(fill="x", pady=3)
+        tk.Frame(c, bg=BORDER, height=1).pack(fill="x", pady=(10, 8))
+        self._titoletto(c, "ren.gruppo.maiusc")
+        for k, tt, h in [("renCapCartelle", "ren.capfold", "ren.capfold.h"),
+                         ("renCapFile", "ren.capfile", "ren.capfile.h")]:
+            Spunta(c, self.v[k], self.L(tt), self.L(h)).pack(fill="x", pady=3)
+
+    def _opz_tag(self, c):
+        # (1.2) a righe come Normalizza: nome a sinistra, voci a destra
+        def riga(dove, chiave, var, no, si, aiuto):
+            r, d = self._riga(dove, chiave)
+            Segmenti(d, self.v[var], [(False, self.L(no)), (True, self.L(si))]).pack(anchor="w")
+            Suggerimento([r], self.L(aiuto))
+            return r
+        riga(c, "opz.meta", "tagPulisci", "opz.meta.tutti", "opz.meta.std", "tag.pulisci.h")
+        sub = tk.Frame(c, bg=CARD)
+        riga(sub, "opz.meta.bpm", "tagExtra", "opz.togli", "opz.tieni", "tag.extra")
+        riga(sub, "opz.meta.dj", "tagDJ", "opz.togli", "opz.tieni", "tag.dj.h")
+        mai = riga(c, "ren.gruppo.maiusc", "tagMaiuscole", "opz.lr.no", "opz.lr.si", "tag.maiuscole.h")
+        self.wid["tag_sub"], self.wid["tag_mai"] = sub, mai      # le due righe in più vanno prima
+        self._mostra_tag_extra()
 
     def _mostra_tag_extra(self):
         sub, mai = self.wid.get("tag_sub"), self.wid.get("tag_mai")
         if not sub or not sub.winfo_exists():
             return
         if self.v["tagPulisci"].get():
-            sub.pack(fill="x", padx=(28, 0), before=mai)
+            sub.pack(fill="x", before=mai)
         else:
             sub.pack_forget()
 
@@ -2159,12 +2900,12 @@ class FonoCleaner(tk.Tk):
         w = getattr(self, "wid", {}).get("cl_hint")
         if w and w.winfo_exists():
             cancella = self.v["pulCancella"].get()
-            w.config(text=self.L("cl.mode.del.h") if cancella else self.L("cl.mode.quar.h"),
-                     fg=AMBRA if cancella else FAINT)
+            # (1.2) resta solo l'avviso quando si cancella davvero
+            w.config(text=self.L("cl.mode.del.h") if cancella else "", fg=AMBRA)
             b = self.wid.get("cl_btn")
             if b and b[0].winfo_exists():
                 b[0].config(text=self.L("cl.delete") if cancella else self.L("cl.quar"))
-                b[0].colore = ROSSO if cancella else ACCENT
+                b[0].colore = ROSSO if cancella else self.col_sez
                 b[0]._colora(False)
 
     # ── SALUTE ──────────────────────────────────────────────────────────────
@@ -2188,32 +2929,39 @@ class FonoCleaner(tk.Tk):
         for a, b, sim in self.coppie[:300]:
             r = tk.Frame(c, bg=CARD)
             r.pack(fill="x", pady=3)
-            tk.Label(r, text=f"{sim}% — {a}", bg=CARD, fg=FG, font=font(9), anchor="w",
+            tk.Label(r, text=f"{sim}% — {a}", bg=CARD, fg=FG, font=font(10), anchor="w",
                      justify="left", wraplength=620).pack(anchor="w")
-            tk.Label(r, text=f"↔ {b}", bg=CARD, fg=MUTED, font=font(9), anchor="w",
+            tk.Label(r, text=f"↔ {b}", bg=CARD, fg=MUTED, font=font(10), anchor="w",
                      justify="left", wraplength=620).pack(anchor="w")
-        tk.Label(c, text=self.L("sal.coppie.nota"), bg=CARD, fg=FAINT, font=font(9),
+        tk.Label(c, text=self.L("sal.coppie.nota"), bg=CARD, fg=FAINT, font=font(10),
                  justify="left", wraplength=620).pack(anchor="w", pady=(8, 0))
 
     # ── AVVIO VELOCE ────────────────────────────────────────────────────────
     def _p_avvio(self, f):
         c = self._card(f)
-        tk.Label(c, text=self.L("sez.avvio"), bg=CARD, fg=FG, font=font(14, "bold")).pack(anchor="w")
-        tk.Label(c, text=f"{self.L('avvio.usa')} “{self.preset_attivo()['nome']}”", bg=CARD, fg=ACCENT,
-                 font=font(10, "bold")).pack(anchor="w", pady=(8, 6))
-        for ic, col, k in [("suono", ACCENT, "sez.suono"), ("ordine", BLU, "sez.ordine"), ("salute", AMBRA, "sez.salute")]:
+        tk.Label(c, text=f"{self.L('avvio.usa')} “{self.preset_attivo()['nome']}”", bg=CARD, fg=testo_sez(self.col_sez),
+                 font=font(11, "bold")).pack(anchor="w", pady=(0, 6))
+        # (1.2) le fasi vere, nell'ordine in cui girano; quelle spente non compaiono
+        fasi = [("salute", S_SALUTE, "sez.salute", self.v["salRotti"].get() or self.v["salDoppioni"].get()),
+                ("ordine", S_ORDINE, "str.pulizia", True),
+                ("suono", S_SUONO, "rs.label", bool(self.conv_suffisso())),
+                ("suono", S_SUONO, "norm.params", True),
+                ("ordine", S_ORDINE, "str.rinomina", bool(self.ops_rinomina())),
+                ("ordine", S_ORDINE, "str.tag", bool(self.ops_tag()))]
+        for ic, col, k in [x[:3] for x in fasi if x[3]]:
             r = tk.Frame(c, bg=CARD)
             r.pack(anchor="w", pady=2)
-            icona_(r, ic, col, CARD, 22).pack(side="left", padx=(0, 8))
-            tk.Label(r, text=self.L(k), bg=CARD, fg=FG, font=font(10)).pack(side="left")
+            icona_(r, ic, "#ffffff", CARD, 22, fondo=col).pack(side="left", padx=(0, 8))
+            tk.Label(r, text=self.L(k), bg=CARD, fg=FG, font=font(11)).pack(side="left")
+        tk.Frame(c, bg=CARD, height=px(6)).pack()
+        self._aiuto(c, "avvio")        # (1.2) dice anche che chiede conferma: niente riga a parte
         r = tk.Frame(c, bg=CARD)
-        r.pack(fill="x", pady=(12, 4))
+        r.pack(fill="x", pady=(0, 4))
         if self.avvio_calcolo:
-            tk.Label(r, text=self.L("avv.preparo"), bg=CARD, fg=MUTED, font=font(10)).pack(anchor="w")
+            tk.Label(r, text=self.L("avv.preparo"), bg=CARD, fg=MUTED, font=font(11)).pack(anchor="w")
         else:
-            self.wid["avvio_btn"] = Bottone(r, self.L("avvio.vai"), self.prepara_avvio, colore=ACCENT)
+            self.wid["avvio_btn"] = Bottone(r, self.L("avvio.vai"), self.prepara_avvio, colore=self.col_sez)
             self.wid["avvio_btn"].pack(anchor="w")
-        tk.Label(c, text=self.L("avvio.conferma"), bg=CARD, fg=FAINT, font=font(9)).pack(anchor="w")
         self._slot(f, "avvio", "ricampiona", "normalizza", "pulizia", "rinomina", "tag", "doppioni", "rotti")
 
     # ════════════════════════════════════════════════════════════════════════
@@ -2280,10 +3028,10 @@ class FonoCleaner(tk.Tk):
         top = tk.Frame(c, bg=CARD)
         top.pack(fill="x")
         tk.Label(top, text=self.L("prog.preview") if self.is_dry else self.L("prog.progress"),
-                 bg=CARD, fg=MUTED, font=font(9, "bold")).pack(side="left")
-        cont = tk.Label(top, bg=CARD, fg=FG, font=font(10, "normal", F_MONO))
+                 bg=CARD, fg=FG, font=serif(14)).pack(side="left")
+        cont = tk.Label(top, bg=CARD, fg=FG, font=font(11, "normal", F_MONO))
         cont.pack(side="right")
-        eta = tk.Label(top, bg=CARD, fg=AMBRA, font=font(9, "bold"))
+        eta = tk.Label(top, bg=CARD, fg=AMBRA, font=font(10, "bold"))
         eta.pack(side="right", padx=10)
         if self.running:
             Bottone(top, self.L("ctrl.interrompi"), self.interrompi, colore=ROSSO,
@@ -2298,19 +3046,19 @@ class FonoCleaner(tk.Tk):
         chips.pack(fill="x", pady=(2, 6))
         lr = tk.Frame(c, bg=CARD)
         lr.pack(fill="x")
-        tk.Label(lr, text="LOG", bg=CARD, fg=FAINT, font=font(8, "bold")).pack(side="left")
-        nerr = tk.Label(lr, bg=CARD, fg=AMBRA, font=font(8, "bold"))
+        tk.Label(lr, text="LOG", bg=CARD, fg=FAINT, font=font(9, "bold")).pack(side="left")
+        nerr = tk.Label(lr, bg=CARD, fg=AMBRA, font=font(9, "bold"))
         nerr.pack(side="left", padx=8)
         box = tk.Frame(c, bg=LOG_BG)
         box.pack(fill="both", pady=(6, 0))
-        txt = tk.Text(box, height=10, bg=LOG_BG, fg=LOG_FG, font=(F_MONO, 9), relief="flat",
+        txt = tk.Text(box, height=10, bg=LOG_BG, fg=LOG_FG, font=(F_MONO, 10), relief="flat",
                       wrap="none", bd=0, padx=8, pady=6, insertbackground=FG, highlightthickness=0)
         sy = tk.Scrollbar(box, command=txt.yview, width=10, bg=BG, troughcolor=LOG_BG, relief="flat", bd=0)
         txt.configure(yscrollcommand=sy.set)
         sy.pack(side="right", fill="y")
         txt.pack(side="left", fill="both", expand=True)
         txt.tag_configure("fail", foreground=AMBRA)
-        warn = tk.Label(c, bg=CARD, fg=AMBRA, font=font(9))
+        warn = tk.Label(c, bg=CARD, fg=AMBRA, font=font(10))
         warn.pack(anchor="w", pady=(6, 0))
         self.pw = dict(cont=cont, eta=eta, bar=bar, chips=chips, nerr=nerr, txt=txt, warn=warn)
         self._riempi_log()
@@ -2365,7 +3113,7 @@ class FonoCleaner(tk.Tk):
         if not self.is_dry:
             for k, n, col in self._contatori():
                 if n:
-                    tk.Label(p["chips"], text=f"{n} {self.L(k)}", bg=CARD_HI, fg=col, font=font(9, "bold"),
+                    tk.Label(p["chips"], text=f"{n} {self.L(k)}", bg=CARD_HI, fg=col, font=font(10, "bold"),
                              padx=8, pady=2).pack(side="left", padx=(0, 6))
         p["nerr"].config(text=f"{len(self.fails)} {self.L('log.errors')}" if self.fails else "")
         p["warn"].config(text=f"{len(self.fails)} {self.L('warn.fails')}" if self.fails else "")
@@ -2407,7 +3155,9 @@ class FonoCleaner(tk.Tk):
         self.done = self.total = 0
         self.cnt, self.eta, self.start_t = {}, "", time.time()
         self.stima = StimaTempo()
-        self.verifica_txt = ""
+        if op in ("normalizza", "ricampiona"):
+            self.esito = None
+            self._mostra_esito()
         if not self.avvio_in_corso:
             self.log_lines, self.fails = [], []
         self.aggiorna_stato()
@@ -2428,7 +3178,7 @@ class FonoCleaner(tk.Tk):
             shutil.rmtree(self.control_dir, ignore_errors=True)
             self.control_dir = None
         self.aggiorna_stato()
-        self._passo_finale()
+        self._mostra_esito()
         if then:
             self.after(50, then)
 
@@ -2440,7 +3190,7 @@ class FonoCleaner(tk.Tk):
             return None
         self.done, self.total = n, t
         cat = parti[2] if len(parti) > 2 else None
-        self.stima.passo(n, t, cat)
+        self.stima.passo(n, t, cat, StimaTempo.quota(parti))
         self.eta = self._fmt_eta(self.stima.secondi())
         return cat
 
@@ -2583,6 +3333,8 @@ class FonoCleaner(tk.Tk):
             if dry:
                 msg = [self.L("cv.anteprima.ok") + " " + str(self.cnt.get("conv", 0))]
             else:
+                if not inplace:
+                    self.esito = (Path(f"{self.folder}-{suff}"), "folder.openConv")
                 dove = self.L("log.inplace.done", self.folder.name) if inplace else \
                     self.L("log.out", f"{self.folder.name}-{suff}")
                 msg = [self.L("log.done", self.cnt.get("ok", 0), self.cnt.get("fail", 0)), dove]
@@ -2608,6 +3360,7 @@ class FonoCleaner(tk.Tk):
                 "--formati", "wav aif aiff flac m4a", "--control", self._crea_controllo(),
                 "--inplace", "1" if inplace else "0",
                 "--salta-gia", "1" if self.v["normSaltaGia"].get() else "0",
+                "--flac", str(int(self.v["flacLivello"].get())),
                 "--ffmpeg", self.tools["ffmpeg"], "--ffprobe", self.tools["ffprobe"]]
         if dry:
             args.append("--dry-run")
@@ -2636,6 +3389,8 @@ class FonoCleaner(tk.Tk):
             if dry:
                 msg = [self.L("log.preview.done")]
             else:
+                if not inplace:
+                    self.esito = (Path(f"{self.folder}-NORM"), "folder.openNorm")
                 dove = self.L("log.inplace.done", self.folder.name) if inplace else \
                     self.L("log.out", self.folder.name + "-NORM")
                 det = [f"{n} {self.L(k)}" for k, n, _c in self._contatori() if n]
@@ -2849,8 +3604,9 @@ class FonoCleaner(tk.Tk):
         self.log(self.L("log.start.dop") if quale == "doppioni" else self.L("log.start.rot"))
         args = ["--mode", quale, "--dir", str(self.folder), "--ffmpeg", self.tools["ffmpeg"],
                 "--ffprobe", self.tools["ffprobe"]]
+        args += ["--jobs", str(int(self.ctl_jobs.get()))]
         if quale == "rotti":
-            args += ["--mode-azione", "sistema", "--jobs", str(int(self.ctl_jobs.get()))]     # come Salute › Correggi
+            args += ["--mode-azione", "sistema"]     # come Salute › Correggi
         args += self.memoria_args()
 
         def riga(r):
@@ -2910,51 +3666,6 @@ class FonoCleaner(tk.Tk):
             self.stima.pausa(True)
             self.log(self.L("log.paused"))
         self._pannello_avanzamento()
-
-    # ── passo finale normalizzazione ───────────────────────────────────────
-    def _norm_dir(self):
-        return Path(str(self.folder) + "-NORM") if self.folder else None
-
-    def apri_norm(self):
-        d = self._norm_dir()
-        if d and d.exists():
-            apri_in_esplora(d)
-        else:
-            self.log(self.L("fin.nonorm"))
-
-    def verifica_norm(self):
-        d = self._norm_dir()
-        if not d or not d.exists():
-            self.verifica_txt = self.L("fin.nonorm")
-            self._passo_finale()
-            return
-        est = {".wav", ".aif", ".aiff", ".flac", ".m4a"}
-
-        def conta(base):
-            return {str(p.relative_to(base)) for p in base.rglob("*")
-                    if p.is_file() and p.suffix.lower() in est and not p.name.startswith(".")}
-        o, n = conta(self.folder), conta(d)
-        mancano = sorted(o - n)
-        self.verifica_txt = self.L("fin.ok", len(o)) if not mancano else self.L("fin.ko", len(o), len(n), len(mancano))
-        for m in mancano[:50]:
-            self.log("FAIL: " + m)
-        self._passo_finale()
-
-    def cancella_originali(self):
-        if not self.folder:
-            return
-        parola = self.L("del.word")
-        scritto = self.chiedi_testo(self.L("del.title"), self.L("del.body"), self.L("del.type"),
-                                    self.L("del.confirm"), self.L("del.cancel"))
-        if scritto is None or scritto.strip().upper() != parola:
-            return
-        try:
-            shutil.rmtree(self.folder)
-            self.log(self.L("fin.deleted"))
-            self.folder = None
-            self.mostra()
-        except Exception as e:
-            self.log(self.L("log.error", str(e)))
 
     # ════════════════════════════════════════════════════════════════════════
     #  AVVIO VELOCE
@@ -3039,31 +3750,31 @@ class FonoCleaner(tk.Tk):
         tt = tk.Frame(box, bg=BG)
         tt.pack(anchor="w")
         icona_(tt, "avvio", ACCENT, BG, 26).pack(side="left")
-        tk.Label(tt, text=self.L("avv.titolo"), bg=BG, fg=FG, font=font(15, "bold")).pack(side="left", padx=6)
-        tk.Label(box, text=self.folder.name, bg=BG, fg=FG, font=font(10, "bold")).pack(anchor="w", pady=(10, 0))
+        tk.Label(tt, text=self.L("avv.titolo"), bg=BG, fg=FG, font=serif(19)).pack(side="left", padx=6)
+        tk.Label(box, text=self.folder.name, bg=BG, fg=FG, font=font(11, "bold")).pack(anchor="w", pady=(10, 0))
         tk.Label(box, text=f"{self.L('avvio.usa')} “{self.preset_attivo()['nome']}”", bg=BG, fg=MUTED,
-                 font=font(9)).pack(anchor="w")
+                 font=font(10)).pack(anchor="w")
         rie = tk.Frame(box, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
         rie.pack(fill="x", pady=14)
         for ic, col, tit, testo in [
-                ("suono", ACCENT, self.L("sez.suono"), self.L("avv.suono", info["audio"], kHz, lufs)),
-                ("ordine", BLU, self.L("sez.ordine"), self.L("avv.ordine", info["serv"], info["ren"]) + self._avvio_tag_testo()),
-                ("salute", AMBRA, self.L("sez.salute"),
-                 self.L("avv.salute", info["audio"], " + ".join(salute)) if salute else self.L("avv.salute.off"))]:
+                ("salute", S_SALUTE, self.L("sez.salute"),
+                 self.L("avv.salute", info["audio"], " + ".join(salute)) if salute else self.L("avv.salute.off")),
+                ("ordine", S_ORDINE, self.L("sez.ordine"), self.L("avv.ordine", info["serv"], info["ren"]) + self._avvio_tag_testo()),
+                ("suono", S_SUONO, self.L("sez.suono"), self.L("avv.suono", info["audio"], kHz, lufs))]:
             r = tk.Frame(rie, bg=CARD)
             r.pack(fill="x", padx=14, pady=7)
-            icona_(r, ic, col, CARD, 24).pack(side="left", anchor="n", padx=(0, 8))
+            icona_(r, ic, "#ffffff", CARD, 24, fondo=col).pack(side="left", anchor="n", padx=(0, 8))
             t = tk.Frame(r, bg=CARD)
             t.pack(side="left", fill="x")
-            tk.Label(t, text=tit, bg=CARD, fg=FG, font=font(10, "bold")).pack(anchor="w")
-            tk.Label(t, text=testo, bg=CARD, fg=MUTED, font=font(9), justify="left", wraplength=360).pack(anchor="w")
+            tk.Label(t, text=tit, bg=CARD, fg=FG, font=font(11, "bold")).pack(anchor="w")
+            tk.Label(t, text=testo, bg=CARD, fg=MUTED, font=font(10), justify="left", wraplength=360).pack(anchor="w")
 
-        tk.Label(box, text=self.L("avv.dove"), bg=BG, fg=MUTED, font=font(9, "bold")).pack(anchor="w")
+        tk.Label(box, text=self.L("avv.dove"), bg=BG, fg=MUTED, font=font(10, "bold")).pack(anchor="w")
         self.avvio_copia.set(True)
         Scelta(box, self.avvio_copia, [(True, self.L("avv.copia")), (False, self.L("avv.originali"))]).pack(anchor="w", pady=4)
-        spiega = tk.Label(box, bg=BG, font=font(9), justify="left", wraplength=420)
+        spiega = tk.Label(box, bg=BG, font=font(10), justify="left", wraplength=420)
         spiega.pack(anchor="w")
-        spazio = tk.Label(box, bg=BG, font=font(9), justify="left")
+        spazio = tk.Label(box, bg=BG, font=font(10), justify="left")
         spazio.pack(anchor="w")
         bot = tk.Frame(box, bg=BG)
         bot.pack(fill="x", pady=(18, 0))
@@ -3132,14 +3843,16 @@ class FonoCleaner(tk.Tk):
             if not prima(lambda: passo(resto)):
                 passo(resto)      # fase senza niente da fare: avanti
 
+        # (1.2) l'ordine consigliato nella guida: Salute → Pulizia → Ricampiona e converti
+        # → Normalizza → Rinomina → Tag
         fasi = [
-            lambda then: self.start_resample(False, inplace=True, then=then),
-            lambda then: self.start_normalize(False, inplace=True, then=then),
-            lambda then: self.start_cleanup(False, then=then),
-            lambda then: self.start_rename(False, then=then),
-            lambda then: self.start_tags(False, then=then),
             lambda then: self.v["salRotti"].get() and self.start_health("rotti", then=then),
             lambda then: self.v["salDoppioni"].get() and self.start_health("doppioni", then=then),
+            lambda then: self.start_cleanup(False, then=then),
+            lambda then: self.start_resample(False, inplace=True, then=then),
+            lambda then: self.start_normalize(False, inplace=True, then=then),
+            lambda then: self.start_rename(False, then=then),
+            lambda then: self.start_tags(False, then=then),
         ]
 
         if not self.avvio_copia.get():
@@ -3249,7 +3962,7 @@ class FonoCleaner(tk.Tk):
         if d:
             self.folder = Path(d)
             self.op, self.finished, self.log_lines, self.fails = None, False, [], []
-            self.coppie, self.rotti, self.verifica_txt = [], [], ""
+            self.coppie, self.rotti, self.esito = [], [], None
             self.ctl_dati, self.ctl_msg = None, ""
             self.mostra()
 
@@ -3274,25 +3987,158 @@ class FonoCleaner(tk.Tk):
         self._stile()
         self.costruisci()
 
+    def _invio_ripetuto(self):
+        """Tenendo premuto Invio il comando parte una volta sola. Il tempo serve perché le
+        finestre di Windows (scelta della cartella) si tengono il rilascio del tasto."""
+        ora = time.monotonic()
+        ripetuto = self._invio_giu and ora - self._invio_t < 0.7
+        self._invio_giu, self._invio_t = True, ora
+        return ripetuto
+
+    def _tastiera_opzioni(self, d, chiudi):
+        """(1.2) Tasti nella finestra delle Opzioni: ↑ ↓ cambiano riga, ← → cambiano la scelta,
+        Invio attiva (senza niente di scelto è "Fatto"), Esc chiude."""
+        scelto = [None]
+
+        def righe():
+            voci = []
+
+            def cerca(w):
+                for x in w.winfo_children():
+                    if x.winfo_ismapped():
+                        if isinstance(x, Bottone):
+                            voci.append((x, x.attivo, x.comando))
+                        elif getattr(x, "opz_tasto", None):
+                            voci.append((x, True, x.opz_tasto))
+                        else:
+                            cerca(x)
+            d.update_idletasks()
+            cerca(d)
+            return self._in_righe(voci)
+
+        def segna(w):
+            self._togli_contorno()
+            scelto[0] = w
+            nome = getattr(w, "nome", None)
+            # acceso solo il nome della riga scelta, gli altri attenuati
+            for g in righe():
+                for v in g:
+                    n = getattr(v[0], "nome", None)
+                    if n is not None:
+                        n.config(fg=FG if n is nome else MUTED)
+            if nome is not None:
+                # barretta del colore della sezione, a sinistra della riga
+                b = tk.Frame(d, bg=testo_sez(self.col_sez))
+                b.place(in_=w if isinstance(w, Spunta) else nome, relx=0, x=-px(10), rely=0.5,
+                        anchor="w", width=px(3), height=px(18), bordermode="outside")
+                b.lift()
+                self._contorno.append(b)
+            elif w is not None:
+                self._contorna(w)          # "Fatto"
+
+        def su_giu(dy):
+            n = self._vicino(righe(), scelto[0], 0, dy)
+            d.focus_set()                      # esce da un campo di testo, se ci si stava scrivendo
+            if n:
+                segna(n[0])
+            return "break"
+
+        def lati(di):
+            if isinstance(d.focus_get(), tk.Entry):
+                return None
+            if hasattr(scelto[0], "sposta"):
+                scelto[0].sposta(di)
+            return "break"
+
+        def invio(_e):
+            if self._invio_ripetuto():
+                return "break"
+            w = scelto[0]
+            if w is None or isinstance(w, Bottone):
+                chiudi()
+            else:
+                w.opz_tasto()
+                if d.winfo_exists():
+                    segna(w)
+            return "break"
+
+        d.bind("<Up>", lambda e: su_giu(-1))
+        d.bind("<Down>", lambda e: su_giu(1))
+        d.bind("<Left>", lambda e: lati(-1))
+        d.bind("<Right>", lambda e: lati(1))
+        d.bind("<Return>", invio)
+        d.bind("<KP_Enter>", invio)
+        d.bind("<ButtonPress-1>", lambda e: segna(None), add="+")
+        if self._da_tastiera:
+            su_giu(1)
+
     def _tasto(self, e):
+        invio = e.keysym in ("Return", "KP_Enter")
+        ripetuto = invio and self._invio_ripetuto()
         if self.dialogo_aperto:
+            return
+        # un tasto premuto in una finestra di dialogo che si è appena chiusa non è per la pagina
+        try:
+            if e.widget.winfo_toplevel() is not self:
+                return
+        except (AttributeError, tk.TclError):
             return
         w = self.focus_get()
         if isinstance(w, (tk.Entry, tk.Text)) and e.keysym in ("Left", "Right", "Up", "Down", "Return"):
             return
-        if e.state & 0x4 or e.state & 0x8 or e.state & 0x20000:   # Ctrl / Alt / Alt(Win)
+        # Ctrl / Alt. Su Windows 0x8 è Bloc Num, che è quasi sempre acceso: lì Alt è 0x20000
+        if e.state & 0x4 or e.state & 0x20000 or (e.state & 0x8 and os.name != "nt"):
             return
         k = e.keysym
         if self.schermata == "home":
             n = len(self.HOME_DEST)
-            if k == "Up":
-                self._seleziona_home((self.home_sel - 1) % n)
-            elif k == "Down":
-                self._seleziona_home((self.home_sel + 1) % n)
-            elif k in ("Right", "Return", "KP_Enter"):
-                self.vai(self.HOME_DEST[self.home_sel])
-        elif k == "Left":
+            c = max(1, getattr(self, "home_cols", 4))
+            i = self.home_sel
+            if k == "Left" and i % c > 0:
+                self._seleziona_home(i - 1)
+            elif k == "Right" and i % c < c - 1 and i + 1 < n:
+                self._seleziona_home(i + 1)
+            elif k == "Up" and i - c >= 0:
+                self._seleziona_home(i - c)
+            elif k == "Down" and i + c < n:
+                self._seleziona_home(i + c)
+            elif invio and not ripetuto:
+                self.vai(self.HOME_DEST[i])
+                self.fuoco = "scegli"          # si parte dalla cartella: Invio la sceglie
+                self.after_idle(self._mostra_fuoco)
+        elif k == "Escape":
             self.vai("home")
+        elif k in ("Left", "Right"):
+            self._sposta_fuoco(1 if k == "Right" else -1, 0)
+        elif k in ("Up", "Down"):
+            if not self._sposta_fuoco(0, 1 if k == "Down" else -1):    # in fondo (o in cima) scorre la pagina
+                self._scorri(1 if k == "Down" else -1)
+        elif invio and not ripetuto and self.fuoco is not None:
+            voci = self._voci_tasti()
+            if self.fuoco < len(voci) and voci[self.fuoco][1]:
+                if voci[self.fuoco][0] is self.wid.get("scegli"):
+                    self.fuoco = "scegli"      # scelta la cartella compare "Apri": resto su Cambia…
+                    voci[next(i for i, v in enumerate(voci) if v[0] is self.wid["scegli"])][2]()
+                    self.after_idle(self._mostra_fuoco)
+                    return
+                self._da_tastiera = True       # le Opzioni aperte così partono dalla prima riga
+                voci[self.fuoco][2]()
+                self._da_tastiera = False
+                if not self.dialogo_aperto and self.schermata != "home":
+                    self.after_idle(self._mostra_fuoco)
+
+    def _tasto_su(self, e):
+        """Invio rilasciato. Tenendolo premuto alcuni sistemi mandano rilasci finti: aspetto un attimo."""
+        if e.keysym in ("Return", "KP_Enter"):
+            if self._invio_id:
+                self.after_cancel(self._invio_id)
+            self._invio_id = self.after(60, lambda: setattr(self, "_invio_giu", False))
+
+    def _clic_mouse(self, _e):
+        """Col mouse il contorno della tastiera non serve più."""
+        if self.fuoco is not None:
+            self.fuoco = None
+            self._togli_contorno()
 
     def _centra(self, win):
         win.update_idletasks()
@@ -3314,14 +4160,14 @@ class FonoCleaner(tk.Tk):
             tk.Label(box, image=self._logo_info, bg=BG).pack(anchor="w")
         except Exception:
             pass
-        tk.Label(box, text=f"FonoCleaner {APP_VERSION}", bg=BG, fg=FG, font=(F_SERIF, 18)).pack(anchor="w", pady=(10, 0))
+        tk.Label(box, text=f"FonoCleaner {APP_VERSION}", bg=BG, fg=FG, font=serif(20)).pack(anchor="w", pady=(10, 0))
         import webbrowser
         # autore: clic = scrivi una mail
-        aut = tk.Label(box, text=self.L("about.autore"), bg=BG, fg=BLU, font=font(10), cursor="hand2")
+        aut = tk.Label(box, text=self.L("about.autore"), bg=BG, fg=BLU, font=font(11), cursor="hand2")
         aut.pack(anchor="w", pady=(2, 0))
         aut.bind("<Button-1>", lambda e: webbrowser.open("mailto:alessandrogiustiniano@proton.me"))
         for k in ("about.desc", "about.open", "about.privacy", "about.terzi", "about.avviso", "about.kofi"):
-            lb = tk.Label(box, text=self.L(k), bg=BG, fg=MUTED if k != "about.desc" else FG, font=font(10),
+            lb = tk.Label(box, text=self.L(k), bg=BG, fg=MUTED if k != "about.desc" else FG, font=font(11),
                           justify="left", wraplength=420)
             lb.pack(anchor="w", pady=(10, 0))
             if k == "about.open":           # clic = apre la pagina del progetto
@@ -3344,6 +4190,7 @@ class FonoCleaner(tk.Tk):
 
     def chiedi(self, titolo, testo, si, no, pericolo=False):
         """Domanda sì/no con il look dell'app. Ritorna True/False."""
+        sotto, gia = self.grab_current(), self.dialogo_aperto      # (1.2) le Opzioni, se sono aperte
         d = tk.Toplevel(self, bg=BG)
         d.title(titolo)
         d.transient(self)
@@ -3351,26 +4198,41 @@ class FonoCleaner(tk.Tk):
         self.dialogo_aperto = True
         box = tk.Frame(d, bg=BG)
         box.pack(padx=26, pady=22)
-        tk.Label(box, text=titolo, bg=BG, fg=FG, font=font(13, "bold")).pack(anchor="w")
-        tk.Label(box, text=testo, bg=BG, fg=MUTED, font=font(10), justify="left",
+        tk.Label(box, text=titolo, bg=BG, fg=FG, font=serif(17)).pack(anchor="w")
+        tk.Label(box, text=testo, bg=BG, fg=MUTED, font=font(11), justify="left",
                  wraplength=420).pack(anchor="w", pady=(10, 18))
         esito = [False]
 
         def fine(v):
             esito[0] = v
-            self.dialogo_aperto = False
+            self.dialogo_aperto = gia
             d.destroy()
         r = tk.Frame(box, bg=BG)
         r.pack(fill="x")
-        Bottone(r, si, lambda: fine(True), colore=ROSSO if pericolo else ACCENT).pack(side="right")
-        Bottone(r, no, lambda: fine(False), colore=MUTED, pieno=False).pack(side="right", padx=10)
+        b_si = Bottone(r, si, lambda: fine(True), colore=ROSSO if pericolo else ACCENT, highlightthickness=2)
+        b_si.pack(side="right")
+        b_no = Bottone(r, no, lambda: fine(False), colore=MUTED, pieno=False, highlightthickness=2)
+        b_no.pack(side="right", padx=10)
+        scelta = [False]                 # (1.2) da tastiera si parte dal "no": le frecce cambiano, Invio conferma
+
+        def segna(v):
+            scelta[0] = v
+            b_si.config(highlightbackground=FG if v else BG)
+            b_no.config(highlightbackground=BORDER if v else FG)
+        segna(False)
+        for tasto in ("<Left>", "<Right>", "<Up>", "<Down>"):
+            d.bind(tasto, lambda e: segna(not scelta[0]))
+        d.bind("<Return>", lambda e: fine(scelta[0]))
         d.bind("<Escape>", lambda e: fine(False))
         d.protocol("WM_DELETE_WINDOW", lambda: fine(False))
         self._centra(d)
         d.grab_set()
         d.focus_set()
         self.wait_window(d)
-        self.dialogo_aperto = False
+        self.dialogo_aperto = gia
+        if gia and sotto is not None and sotto.winfo_exists():
+            sotto.grab_set()
+            sotto.focus_force()
         return esito[0]
 
     def chiedi_testo(self, titolo, testo, etichetta, ok, annulla):
@@ -3381,11 +4243,11 @@ class FonoCleaner(tk.Tk):
         self.dialogo_aperto = True
         box = tk.Frame(d, bg=BG)
         box.pack(padx=26, pady=22)
-        tk.Label(box, text=titolo, bg=BG, fg=FG, font=font(13, "bold")).pack(anchor="w")
+        tk.Label(box, text=titolo, bg=BG, fg=FG, font=serif(17)).pack(anchor="w")
         if testo:
-            tk.Label(box, text=testo, bg=BG, fg=MUTED, font=font(10), justify="left",
+            tk.Label(box, text=testo, bg=BG, fg=MUTED, font=font(11), justify="left",
                      wraplength=420).pack(anchor="w", pady=(10, 0))
-        tk.Label(box, text=etichetta, bg=BG, fg=FG, font=font(10)).pack(anchor="w", pady=(12, 4))
+        tk.Label(box, text=etichetta, bg=BG, fg=FG, font=font(11)).pack(anchor="w", pady=(12, 4))
         var = tk.StringVar()
         e = tk.Entry(box, textvariable=var, bg=CARD, fg=FG, insertbackground=FG, relief="flat",
                      font=font(11), width=34, highlightthickness=1, highlightbackground=BORDER, highlightcolor=BLU)

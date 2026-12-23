@@ -14,8 +14,8 @@ T = {
   "report only"
  ],
  "tag.titolo": [
-  "TAG (METADATI)",
-  "TAGS (METADATA)"
+  "Tag (metadati)",
+  "Tags (metadata)"
  ],
  "tag.titolo.log": [
   "Tag",
@@ -162,8 +162,8 @@ T = {
   "Retry"
  ],
  "folder.label": [
-  "CARTELLA MUSICALE",
-  "MUSIC FOLDER"
+  "Cartella musicale",
+  "Music folder"
  ],
  "folder.empty": [
   "Trascina qui la cartella dei brani (o un brano), o usa “Scegli…”",
@@ -186,8 +186,12 @@ T = {
   "drop here"
  ],
  "folder.openNorm": [
-  "Apri la cartella -NORM in Esplora file",
-  "Open the -NORM folder in File Explorer"
+  "Apri la cartella con i brani normalizzati",
+  "Open the folder with the normalized tracks"
+ ],
+ "folder.openConv": [
+  "Apri la cartella con i brani convertiti",
+  "Open the folder with the converted tracks"
  ],
  "folder.open": [
   "Apri la cartella in Esplora file",
@@ -214,8 +218,8 @@ T = {
   "Apply"
  ],
  "norm.params": [
-  "PARAMETRI",
-  "PARAMETERS"
+  "Normalizza",
+  "Normalize"
  ],
  "norm.target": [
   "Target LUFS",
@@ -250,8 +254,8 @@ T = {
   "Evens the channels only if the imbalance is below the threshold"
  ],
  "norm.lr.off": [
-  "Canali sinistro e destro lasciati INVARIATI",
-  "Left and right channels left UNCHANGED"
+  "Canali sinistro e destro lasciati invariati",
+  "Left and right channels left unchanged"
  ],
  "norm.lrthr": [
   "Soglia L/R (dB)",
@@ -270,84 +274,36 @@ T = {
   "Normalize"
  ],
  "norm.inplace": [
-  "Sovrascrivi gli originali (non creare -NORM)",
-  "Overwrite originals (don't create -NORM)"
+  "Sovrascrivi gli originali (non creare una cartella a parte)",
+  "Overwrite the originals (don't create a separate folder)"
  ],
  "norm.inplace.on": [
   "⚠︎ I file verranno modificati sul posto. Assicurati di avere un backup.",
   "⚠︎ Files will be changed in place. Make sure you have a backup."
  ],
  "norm.inplace.off": [
-  "Sconsigliato. Normalmente l'app crea una cartella -NORM e lascia intatti gli originali.",
-  "Not recommended. Normally the app creates a -NORM folder and leaves originals untouched."
- ],
- "fin.label": [
-  "PASSO FINALE",
-  "FINAL STEP"
- ],
- "fin.desc": [
-  "Controlla che la cartella -NORM sia completa, poi — solo se sei sicuro — libera spazio eliminando gli originali.",
-  "Check that the -NORM folder is complete, then — only if you're sure — free up space by deleting the originals."
- ],
- "fin.verify": [
-  "Verifica conteggi",
-  "Verify counts"
- ],
- "fin.verify.sub": [
-  "Confronta originale e cartella -NORM",
-  "Compares the original with the -NORM folder"
- ],
- "fin.delete": [
-  "Cancella cartella originale",
-  "Delete original folder"
- ],
- "fin.delete.sub": [
-  "Solo dopo aver verificato la -NORM. Doppia conferma richiesta.",
-  "Only after checking the -NORM. Double confirmation required."
- ],
- "del.title": [
-  "Cancellare gli originali?",
-  "Delete the originals?"
- ],
- "del.body": [
-  "Stai per eliminare DEFINITIVAMENTE la cartella originale.\n\nAssicurati di aver verificato la cartella -NORM. L'operazione non è reversibile.",
-  "You're about to PERMANENTLY delete the original folder.\n\nMake sure you've checked the -NORM folder. This cannot be undone."
- ],
- "del.type": [
-  "Scrivi ELIMINA per confermare:",
-  "Type DELETE to confirm:"
- ],
- "del.word": [
-  "ELIMINA",
-  "DELETE"
- ],
- "del.cancel": [
-  "Annulla",
-  "Cancel"
- ],
- "del.confirm": [
-  "Elimina",
-  "Delete"
+  "Cartella a parte: i brani nuovi vanno in una cartella accanto alla tua. Sovrascrivi: cambia i tuoi file, senza creare niente.",
+  "Separate folder: the new tracks go into a folder next to yours. Overwrite: changes your files and creates nothing."
  ],
  "rs.label": [
-  "RICAMPIONA E CONVERTI",
-  "RESAMPLE AND CONVERT"
+  "Ricampiona e converti",
+  "Resample and convert"
  ],
  "rs.desc": [
-  "Porta i file ad alta risoluzione (96, 192 kHz…) a 48 o 44.1 kHz con SoX in altissima qualità, restando lossless. Se vuoi, converte anche tra WAV, AIFF e FLAC. Tag e copertine restano; se cambia solo il formato l'audio è identico bit per bit.",
-  "Brings high-resolution files (96, 192 kHz…) down to 48 or 44.1 kHz with SoX at very high quality, staying lossless. If you want, it also converts between WAV, AIFF and FLAC. Tags and artwork stay; if only the format changes the audio is bit-for-bit identical."
+  "Porta i file ad alta risoluzione (96, 192 kHz…) a 48 o 44.1 kHz con SoX, restando lossless. Converte anche tra WAV, AIFF e FLAC. Tag e copertine restano; se cambia solo il formato l'audio è identico bit per bit.",
+  "Brings high-resolution files (96, 192 kHz…) down to 48 or 44.1 kHz with SoX, staying lossless. It also converts between WAV, AIFF and FLAC. Tags and artwork stay; if only the format changes the audio is bit-for-bit identical."
  ],
  "rs.freq": [
   "Frequenza",
   "Sample rate"
  ],
  "rs.freq.48": [
-  "Abbassa la frequenza di campionamento a 48 kHz restando in alta qualità (lossless). Tocca solo i file sopra i 48 kHz (96, 192…); gli altri restano come sono.",
-  "Lowers the sample rate to 48 kHz while staying high quality (lossless). Only files above 48 kHz (96, 192…) change; the others stay as they are."
+  "Porta a 48 kHz solo i file sopra i 48 kHz (96, 192…), restando lossless. Gli altri restano come sono.",
+  "Brings only files above 48 kHz (96, 192…) down to 48 kHz, staying lossless. The others stay as they are."
  ],
  "rs.freq.441": [
-  "Abbassa la frequenza di campionamento a 44.1 kHz (quella dei CD) restando in alta qualità. Tocca solo i file sopra i 44.1 kHz; gli altri restano come sono.",
-  "Lowers the sample rate to 44.1 kHz (CD rate) while staying high quality. Only files above 44.1 kHz change; the others stay as they are."
+  "Porta a 44.1 kHz (qualità CD) solo i file sopra i 44.1 kHz. Gli altri restano come sono.",
+  "Brings only files above 44.1 kHz down to 44.1 kHz (CD rate). The others stay as they are."
  ],
  "rs.jobs.hint": [
   "il ricampionamento è pesante su disco",
@@ -374,12 +330,12 @@ T = {
   "How many files at once. Higher = faster but heavier; on an external drive keep it low (3–4)."
  ],
  "ren.chain": [
-  "CATENA DI RINOMINA",
-  "RENAME CHAIN"
+  "Catena di rinomina",
+  "Rename chain"
  ],
  "ren.chain.desc": [
-  "Spunta i passaggi da applicare ai nomi di file e cartelle. Girano in sequenza, nell'ordine qui sotto.",
-  "Tick the steps to apply to file and folder names. They run in sequence, in the order below."
+  "Spunta i passaggi da applicare ai nomi di file e cartelle. Girano nell'ordine qui sotto.",
+  "Tick the steps to apply to file and folder names. They run in the order below."
  ],
  "ren.special": [
   "Caratteri speciali",
@@ -407,7 +363,7 @@ T = {
  ],
  "ren.markers": [
   "Rimuovi diciture superflue",
-  "Remove superfluous tags"
+  "Remove extra labels"
  ],
  "ren.markers.h": [
   "Toglie “Original Mix”, “Vinyl Only”, “Master Digital”.",
@@ -454,8 +410,8 @@ T = {
   "report only"
  ],
  "cl.what": [
-  "COSA RIMUOVERE",
-  "WHAT TO REMOVE"
+  "Cosa rimuovere",
+  "What to remove"
  ],
  "cl.desc": [
   "File di servizio e nascosti che Mac e Windows lasciano nelle cartelle musicali. I file audio non vengono mai toccati.",
@@ -550,12 +506,12 @@ T = {
   "Yes, go ahead"
  ],
  "confirm.norm.body": [
-  "È un'operazione rischiosa: i tuoi file originali verranno modificati direttamente, senza la rete di sicurezza della cartella -NORM.\n\nConviene avere una cartella di backup prima di procedere.\n\nVuoi attivare questa modalità?",
-  "This is a risky operation: your original files will be changed directly, without the safety net of the -NORM folder.\n\nIt's best to have a backup folder before proceeding.\n\nDo you really want to enable this mode?"
+  "I file originali verranno modificati direttamente, senza creare una cartella a parte.\n\nConviene avere un backup.\n\nVuoi attivare questa modalità?",
+  "Your original files will be changed directly, without creating a separate folder.\n\nIt's best to have a backup.\n\nDo you want to enable this mode?"
  ],
  "confirm.rs.body": [
-  "È un'operazione rischiosa: i file ad alta risoluzione verranno ricampionati e sostituiti direttamente, senza la cartella a parte di sicurezza.\n\nConviene avere un backup. Il ricampionamento non è reversibile.\n\nVuoi attivare questa modalità?",
-  "This is a risky operation: high-resolution files will be resampled and replaced directly, without the separate safety folder.\n\nIt's best to have a backup. Resampling can't be undone.\n\nDo you really want to enable this mode?"
+  "I file ad alta risoluzione verranno ricampionati e sostituiti direttamente, senza copia.\n\nConviene avere un backup: il ricampionamento non si può annullare.\n\nVuoi attivare questa modalità?",
+  "High-resolution files will be resampled and replaced directly, without a copy.\n\nIt's best to have a backup: resampling can't be undone.\n\nDo you want to enable this mode?"
  ],
  "log.label": [
   "LOG",
@@ -566,12 +522,12 @@ T = {
   "errors"
  ],
  "prog.preview": [
-  "ANTEPRIMA",
-  "PREVIEW"
+  "Anteprima",
+  "Preview"
  ],
  "prog.progress": [
-  "AVANZAMENTO",
-  "PROGRESS"
+  "Avanzamento",
+  "Progress"
  ],
  "cnt.raised": [
   "alzati",
@@ -616,6 +572,202 @@ T = {
  "cnt.repaired": [
   "riparati",
   "repaired"
+ ],
+ "rs.sotto": [
+  "Porta l'alta risoluzione a 48 o 44,1 kHz e converte tra WAV, AIFF e FLAC.",
+  "Brings high-resolution files down to 48 or 44.1 kHz and converts between WAV, AIFF and FLAC."
+ ],
+ "norm.sotto": [
+  "Tutti i brani allo stesso volume percepito, senza toccare la dinamica.",
+  "Every track at the same perceived loudness, with the dynamics left untouched."
+ ],
+ "cl.sotto": [
+  "Toglie i file di servizio e quelli non audio, o li mette in quarantena.",
+  "Removes system clutter and non-audio files, or moves them to quarantine."
+ ],
+ "ren.sotto": [
+  "Rende coerenti i nomi di file e cartelle.",
+  "Makes file and folder names consistent."
+ ],
+ "tag.sotto": [
+  "Sistema i metadati (i tag): tiene quelli utili e corregge le maiuscole.",
+  "Tidies the metadata (the tags): keeps the useful ones and fixes capitals."
+ ],
+ "ctl.sotto": [
+  "Una scansione che non modifica niente: scegli cosa controllare.",
+  "A scan that changes nothing: choose what to check."
+ ],
+ "str.pulizia": [
+  "Pulizia",
+  "Cleanup"
+ ],
+ "str.rinomina": [
+  "Rinomina",
+  "Rename"
+ ],
+ "str.tag": [
+  "Tag e metadati",
+  "Tags and metadata"
+ ],
+ "ui.opzioni": [
+  "Opzioni",
+  "Options"
+ ],
+ "ui.comefunziona": [
+  "Come funziona",
+  "How it works"
+ ],
+ "ui.valori": [
+  "Cosa significano i valori",
+  "What the values mean"
+ ],
+ "ui.fatto": [
+  "Fatto",
+  "Done"
+ ],
+ "folder.cambia": [
+  "Cambia…",
+  "Change…"
+ ],
+ "folder.apri": [
+  "Apri",
+  "Open"
+ ],
+ "opz.meta": [
+  "Metadati",
+  "Metadata"
+ ],
+ "opz.meta.tutti": [
+  "Tieni tutti",
+  "Keep all"
+ ],
+ "opz.meta.std": [
+  "Solo standard",
+  "Standard only"
+ ],
+ "opz.meta.bpm": [
+  "BPM, tonalità…",
+  "BPM, key…"
+ ],
+ "opz.meta.dj": [
+  "Dati DJ",
+  "DJ data"
+ ],
+ "opz.togli": [
+  "Togli",
+  "Remove"
+ ],
+ "opz.tieni": [
+  "Tieni",
+  "Keep"
+ ],
+ "act.avvia": [
+  "Avvia",
+  "Start"
+ ],
+ "opz.lr": [
+  "Bilanciamento L/R",
+  "L/R balance"
+ ],
+ "opz.lr.no": [
+  "Lascia com'è",
+  "Leave as is"
+ ],
+ "opz.lr.si": [
+  "Correggi",
+  "Fix"
+ ],
+ "opz.gia": [
+  "Già normalizzati",
+  "Already normalized"
+ ],
+ "opz.salta": [
+  "Salta",
+  "Skip"
+ ],
+ "opz.rifai": [
+  "Rifai",
+  "Redo"
+ ],
+ "opz.orig": [
+  "Originali",
+  "Originals"
+ ],
+ "opz.norm.copia": [
+  "Cartella a parte",
+  "Separate folder"
+ ],
+ "opz.rs.copia": [
+  "Cartella a parte",
+  "Separate folder"
+ ],
+ "opz.sovrascrivi": [
+  "Sovrascrivi",
+  "Overwrite"
+ ],
+ "opz.memoria": [
+  "Già controllati",
+  "Already checked"
+ ],
+ "opz.ricontrolla": [
+  "Ricontrolla",
+  "Check again"
+ ],
+ "tag.gruppo.tieni": [
+  "Metadati da tenere",
+  "Metadata to keep"
+ ],
+ "ren.gruppo.car": [
+  "Caratteri e spazi",
+  "Characters and spaces"
+ ],
+ "ren.gruppo.maiusc": [
+  "Maiuscole",
+  "Capitals"
+ ],
+ "preset.aiuto": [
+  "Un preset salva tutte le impostazioni: sceglilo qui o creane uno nuovo.",
+  "A preset saves all the settings: pick one here or create a new one."
+ ],
+ "flac.liv": [
+  "Compressione FLAC",
+  "FLAC compression"
+ ],
+ "flac.5": [
+  "5 · più veloce",
+  "5 · faster"
+ ],
+ "flac.8": [
+  "8 · file più piccoli",
+  "8 · smaller files"
+ ],
+ "flac.liv.h": [
+  "Il suono è identico.",
+  "The sound is identical."
+ ],
+ "ui.opzioni.di": [
+  "%@ · opzioni",
+  "%@ · options"
+ ],
+ "ui.processi.h": [
+  "Più processi, più veloce. Consigliato %d.",
+  "More processes, faster. Recommended: %d."
+ ],
+ "norm.target.h": [
+  "Quanto forte suona ogni brano. Consigliato −16.",
+  "How loud each track sounds. Recommended: −16."
+ ],
+ "norm.ceiling.h": [
+  "Nessun brano lo supera. Consigliato −1,0.",
+  "No track goes above it. Recommended: −1.0."
+ ],
+ "guida.audio": [
+  "Guida: capire l'audio",
+  "Guide: understanding audio"
+ ],
+ "guida.leggimi": [
+  "Leggimi: come si usa",
+  "Readme: how to use it"
  ],
  "about.menu": [
   "Informazioni su FonoCleaner",
@@ -674,8 +826,8 @@ T = {
   "Order"
  ],
  "sez.ordine.sub": [
-  "Pulizia · Rinomina · Tag",
-  "Cleanup · Rename · Tags"
+  "Pulizia · Rinomina · Tag e metadati",
+  "Cleanup · Rename · Tags and metadata"
  ],
  "sez.salute": [
   "Salute",
@@ -882,8 +1034,8 @@ T = {
   "Bits per sample. 24-bit is high quality (studio, DJ); 16-bit is CD quality and takes less space. It only goes down, never up."
  ],
  "cv.bit.16": [
-  "16 bit = qualità CD, file più leggeri. SoX aggiunge il dither (TPDF), un rumore impercettibile che evita distorsioni, come si fa in mastering.",
-  "16-bit = CD quality, smaller files. SoX adds dither (TPDF), an inaudible noise that prevents distortion, as in mastering."
+  "16 bit = qualità CD, file più leggeri. SoX aggiunge il dither (TPDF), un rumore impercettibile che evita distorsioni.",
+  "16-bit = CD quality, smaller files. SoX adds dither (TPDF), an inaudible noise that prevents distortion."
  ],
  "cv.jobs.h": [
   "Consigliato 3 · la conversione è pesante su disco",
@@ -930,12 +1082,12 @@ T = {
   "What needs fixing and how much space you can free"
  ],
  "ctl.label": [
-  "CONTROLLO",
-  "CHECK"
+  "Controllo",
+  "Check"
  ],
  "ctl.desc": [
-  "Una scansione che non modifica niente. A sinistra le voci rapide (leggono solo nomi e intestazioni, pochi secondi), a destra quelle approfondite (ascoltano ogni file, lente). Spunta quello che vuoi controllare: le scelte si salvano nel preset.",
-  "A scan that changes nothing. On the left the quick items (they only read names and headers, a few seconds), on the right the deep ones (they read every file, slow). Tick what you want to check: your choices are saved in the preset."
+  "Una scansione che non modifica niente. Le scelte si salvano nel preset.",
+  "A scan that changes nothing. Your choices are saved in the preset."
  ],
  "ctl.lenti": [
   "Controlli approfonditi (più lenti: ascoltano ogni file)",
@@ -946,8 +1098,8 @@ T = {
   "Loudness off target (%@ LUFS)"
  ],
  "ctl.chk.loud.h": [
-  "Misura il volume percepito di ogni brano e conta quelli a 1 dB o più dal target di Normalizza. Non modifica niente. I brani già normalizzati li salta.",
-  "Measures the perceived loudness of each track and counts those 1 dB or more away from the Normalize target. It changes nothing. Tracks already normalized are skipped."
+  "Misura il volume percepito di ogni brano e conta quelli a 1 dB o più dal target di Normalizza. Salta i brani già normalizzati.",
+  "Measures the perceived loudness of each track and counts those 1 dB or more away from the Normalize target. Tracks already normalized are skipped."
  ],
  "ctl.chk.rotti": [
   "File rotti",
@@ -1038,16 +1190,16 @@ T = {
   "Remember files already checked"
  ],
  "ctl.memoria.h": [
-  "Ricontrolla solo i file nuovi o cambiati: molto più veloce dalla seconda volta. Togli la spunta per riascoltare tutto.",
-  "Only new or changed files are checked again: much faster from the second time. Untick to listen to everything again."
+  "Ricontrolla solo i file nuovi o cambiati: molto più veloce dalla seconda volta. Togli la spunta per ri-analizzare tutto.",
+  "Only new or changed files are checked again: much faster from the second time. Untick to re-analyze everything."
  ],
  "ctl.memo": [
-  "%ld file già controllati e non cambiati: non riascoltati.",
-  "%ld files already checked and unchanged: not listened to again."
+  "%ld file già controllati e non cambiati: non ri-analizzati.",
+  "%ld files already checked and unchanged: not re-analyzed."
  ],
  "log.memo": [
-  "%ld file già controllati e non cambiati: non riascoltati",
-  "%ld files already checked and unchanged: not listened to again"
+  "%ld file già controllati e non cambiati: non ri-analizzati",
+  "%ld files already checked and unchanged: not re-analyzed"
  ],
  "ctl.nonfatti": [
   "Non controllati:",
@@ -1154,8 +1306,8 @@ T = {
   "QUARANTINES AND COPIES"
  ],
  "bin.desc": [
-  "Cartelle create da FonoCleaner: quarantene (file tolti da Pulizia e file rotti) e copie (-NORM, Converti, Avvio veloce). Puoi aprirle, rimettere i file al loro posto o eliminarle.",
-  "Folders created by FonoCleaner: quarantines (files removed by Cleanup and broken files) and copies (-NORM, Convert, Quick run). You can open them, put the files back or delete them."
+  "Cartelle create da FonoCleaner: quarantene (file tolti da Pulizia e file rotti) e copie (Normalizza, Converti, Avvio veloce). Puoi aprirle, rimettere i file al loro posto o eliminarle.",
+  "Folders created by FonoCleaner: quarantines (files removed by Cleanup and broken files) and copies (Normalize, Convert, Quick run). You can open them, put the files back or delete them."
  ],
  "bin.tipo.quar": [
   "Quarantena Pulizia",
@@ -1202,8 +1354,8 @@ T = {
   "FLAC compression"
  ],
  "cv.flac.h": [
-  "Consigliato 5 · 8 = file un po' più piccoli ma più lento. La qualità è identica a ogni livello.",
-  "Recommended 5 · 8 = slightly smaller files but slower. Quality is identical at every level."
+  "Consigliato 5. Il suono è identico a ogni livello.",
+  "Recommended: 5. The sound is identical at every level."
  ],
  "ctl.chk.f24": [
   "Falsi 24 bit",
@@ -1266,8 +1418,8 @@ T = {
   "Quarantined (%@): %@"
  ],
  "ctl.resoconto": [
-  "RESOCONTO",
-  "REPORT"
+  "Resoconto",
+  "Report"
  ],
  "rip.vai": [
   "Cerca e correggi",
@@ -1278,32 +1430,32 @@ T = {
   "No broken files: nothing to repair."
  ],
  "ctl.rapido": [
-  "CONTROLLO RAPIDO",
-  "QUICK CHECK"
+  "Controllo rapido",
+  "Quick check"
  ],
  "ctl.rapido.desc": [
-  "Legge solo nomi e intestazioni dei file: pochi secondi anche su librerie grandi. Non modifica niente. Spunta quello che vuoi controllare.",
-  "It only reads file names and headers: a few seconds even on big libraries. It changes nothing. Tick what you want to check."
+  "Legge solo nomi e intestazioni dei file: pochi secondi anche su librerie grandi.",
+  "It only reads file names and headers: a few seconds even on big libraries."
  ],
  "ctl.appro": [
-  "CONTROLLO APPROFONDITO",
-  "DEEP CHECK"
+  "Controllo approfondito",
+  "Deep check"
  ],
  "ctl.appro.desc": [
-  "Ascolta ogni file, quindi è lento: spunta solo quello che ti serve. Non modifica niente. Il pulsante qui sotto avvia tutte le voci spuntate, rapide e approfondite.",
-  "It reads every file, so it's slow: tick only what you need. It changes nothing. The button below runs every ticked item, quick and deep."
+  "Ascolta ogni file, quindi è lento: spunta solo quello che ti serve. Il pulsante qui sotto avvia tutte le voci spuntate, anche quelle rapide.",
+  "It reads every file, so it's slow: tick only what you need. The button below runs every ticked item, quick ones included."
  ],
  "ctl.g.formati": [
   "Volume e formati",
   "Loudness and formats"
  ],
  "rip.label": [
-  "RIPARAZIONI",
-  "REPAIRS"
+  "Riparazioni",
+  "Repairs"
  ],
  "rip.desc": [
-  "Interventi che modificano i file. Tengono sempre una copia degli originali o si possono rifare.",
-  "Actions that change your files. They always keep the originals or can be redone."
+  "Per i WAV di cui Traktor non riesce a leggere i tag.",
+  "For WAV files whose tags Traktor can't read."
  ],
  "rip.cerca": [
   "Cerca",
@@ -1330,8 +1482,8 @@ T = {
   "Fix broken files"
  ],
  "rip.rotti.d": [
-  "Cerca i file rotti e li corregge in un colpo solo. Se il danno è di pochi secondi riscrive il file saltando i pezzi rovinati (stesso formato, tag e copertina; il buco diventa silenzio se è in mezzo). Se il file è troncato (oltre 5 secondi persi) lo mette in quarantena. Gli originali restano in _ROTTI_quarantena.",
-  "It finds the broken files and fixes them in one go. If the damage is a few seconds, it rewrites the file skipping the damaged parts (same format, tags and artwork; the gap becomes silence if it's in the middle). If the file is truncated (more than 5 seconds lost) it goes to quarantine. The originals stay in _ROTTI_quarantena."
+  "Cerca i file rotti e li corregge. Se il danno è di pochi secondi riscrive il file saltando i pezzi rovinati (stesso formato, tag e copertina). Se mancano più di 5 secondi lo mette in quarantena. Gli originali restano in _ROTTI_quarantena.",
+  "It finds the broken files and fixes them. If the damage is a few seconds, it rewrites the file skipping the damaged parts (same format, tags and artwork). If more than 5 seconds are missing it goes to quarantine. The originals stay in _ROTTI_quarantena."
  ],
  "ctl.ripara": [
   "Ripara",
@@ -1478,8 +1630,8 @@ T = {
   "WAVs with Traktor data in the file"
  ],
  "ctl.traktor.d": [
-  "Se Traktor dice “ID3-Tags could not be read” e non salva i tag, la causa sono i dati che Traktor stesso salva nel WAV. Cerca trova solo i WAV che li hanno; Correggi toglie solo quei dati: gli altri tag e l'audio non si toccano, gli altri file nemmeno. Traktor li rifà alla prossima analisi; cue e griglie restano nella sua collezione.",
-  "If Traktor says “ID3-Tags could not be read” and won't save tags, the cause is the data Traktor itself saves in the WAV. Search finds only the WAVs that have it; Fix removes only that data: other tags and the audio aren't touched, nor are other files. Traktor rebuilds it on the next analysis; cues and grids stay in its collection."
+  "Se Traktor dice “ID3-Tags could not be read” e non salva i tag, la causa sono i dati che Traktor stesso scrive nel WAV. Correggi toglie solo quei dati: tag e audio restano. Traktor li rifà alla prossima analisi; cue e griglie restano nella sua collezione.",
+  "If Traktor says “ID3-Tags could not be read” and won't save tags, the cause is the data Traktor itself writes in the WAV. Fix removes only that data: tags and audio stay. Traktor rebuilds it on the next analysis; cues and grids stay in its collection."
  ],
  "ctl.correggi": [
   "Correggi",
@@ -1490,8 +1642,8 @@ T = {
   "Traktor data removed from %ld WAVs (failed: %ld). Re-import the tracks in Traktor."
  ],
  "ctl.doppioni.d": [
-  "Lo stesso brano in più copie: confronta il suono, non i nomi. Le coppie sono qui sotto, scegli tu cosa tenere.",
-  "The same track in several copies: it compares the sound, not the names. The pairs are below, you choose what to keep."
+  "Lo stesso brano in più copie: confronta il suono, non i nomi. Scegli tu cosa tenere.",
+  "The same track in several copies: it compares the sound, not the names. You choose what to keep."
  ],
  "ctl.mono.d": [
   "File stereo con i due canali identici: in realtà sono mono e occupano il doppio.",
@@ -1554,8 +1706,8 @@ T = {
   "Tools not ready: check your connection and reopen the app."
  ],
  "home.hint": [
-  "↑ ↓ per scegliere · → o Invio per entrare",
-  "↑ ↓ to choose · → or Enter to open"
+  "Frecce per scegliere · Invio per entrare",
+  "Arrows to choose · Enter to open"
  ],
  "log.copy": [
   "Copio la cartella in “%s”…",
@@ -1570,8 +1722,8 @@ T = {
   "Copy error: %s"
  ],
  "log.avvio.start": [
-  "— Avvio veloce: Suono → Ordine → Salute —",
-  "— Quick run: Sound → Order → Health —"
+  "— Avvio veloce: Salute → Pulizia → Suono → Rinomina → Tag —",
+  "— Quick run: Health → Cleanup → Sound → Rename → Tags —"
  ],
  "log.avvio.done": [
   "Avvio veloce completato. Cartella: %s",
@@ -1626,8 +1778,8 @@ T = {
   "No type selected."
  ],
  "folder.none": [
-  "Nessuna cartella: usa “Scegli…” e seleziona la cartella che contiene i brani",
-  "No folder yet: use “Choose…” and select the folder that contains your tracks"
+  "Nessuna cartella scelta",
+  "No folder chosen yet"
  ],
  "log.start.norm": [
   "— Normalizzazione —",
@@ -1720,22 +1872,6 @@ T = {
  "log.error": [
   "Errore: %s",
   "Error: %s"
- ],
- "fin.ok": [
-  "✓ Conteggi uguali: %d file. Tutto a posto.",
-  "✓ Counts match: %d files. All good."
- ],
- "fin.ko": [
-  "⚠︎ Originale: %d, NORM: %d. Mancano %d file.",
-  "⚠︎ Original: %d, NORM: %d. %d files missing."
- ],
- "fin.deleted": [
-  "Cartella originale eliminata.",
-  "Original folder deleted."
- ],
- "fin.nonorm": [
-  "La cartella -NORM non esiste ancora.",
-  "The -NORM folder doesn't exist yet."
  ],
  "rs.nosox": [
   "Ricampiona e converti non disponibile: sox non è stato scaricato. Controlla la connessione (o l'antivirus) e riapri l'app.",

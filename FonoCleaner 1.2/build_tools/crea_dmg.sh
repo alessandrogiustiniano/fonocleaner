@@ -8,7 +8,8 @@
 #    3. bash crea_dmg.sh
 #
 #  Produce: "FonoCleaner 1.2.dmg" con l'app + collegamento ad Applicazioni
-#           + le due guide HTML (bilingui IT/EN).
+#           + "Install EN-ITA.html": cosa fare prima di aprire l'app (bilingue).
+#  Le guide d'uso sono dentro l'app (icone in basso a sinistra).
 #  L'app dentro resta "FonoCleaner.app": cambia solo il nome del dmg.
 ###############################################################################
 set -e
@@ -24,9 +25,9 @@ DMG="${NAME} ${VERSIONE}.dmg"
 VOL="${NAME} ${VERSIONE}"
 STAGING="dmg_staging"
 
-# cerca un file prima in "Guide e risorse", poi nella cartella sopra
+# cerca un file nelle risorse dell'app, poi in "Guide e risorse", poi nella cartella sopra
 trova() {
-  for d in "../Guide e risorse" ".."; do
+  for d in "../Progetto Xcode/FonoCleaner/Resources" "../Guide e risorse" ".."; do
     [ -f "$d/$1" ] && { echo "$d/$1"; return 0; }
   done
   return 1
@@ -37,11 +38,9 @@ mkdir -p "$STAGING"
 cp -R "$APP" "$STAGING/"
 ln -s /Applications "$STAGING/Applications"
 
-# guide (bilingui IT/EN) con i nomi finali; l'icona serve agli HTML
+# installazione (bilingue IT/EN): fuori dall'app perché spiega come aprirla la prima volta
 mancanti=""
-if f="$(trova README.html)";      then cp "$f" "$STAGING/Readme EN-ITA.html"; else mancanti="$mancanti README.html"; fi
-if f="$(trova GUIDA_AUDIO.html)"; then cp "$f" "$STAGING/Guide EN-ITA.html";  else mancanti="$mancanti GUIDA_AUDIO.html"; fi
-if f="$(trova icona.png)";        then cp "$f" "$STAGING/icona.png";          else mancanti="$mancanti icona.png"; fi
+if f="$(trova INSTALLA.html)"; then cp "$f" "$STAGING/Install EN-ITA.html"; else mancanti="$mancanti INSTALLA.html"; fi
 
 hdiutil create -volname "$VOL" -srcfolder "$STAGING" -ov -format UDZO "$DMG"
 rm -rf "$STAGING"
@@ -49,5 +48,5 @@ echo ""
 echo "FATTO: \"$DMG\" creato."
 if [ -n "$mancanti" ]; then
   echo "ATTENZIONE: non ho trovato:$mancanti"
-  echo "Mettili nella cartella \"Guide e risorse\" e rilancia lo script."
+  echo "Rimettilo in \"Guide e risorse\" e rilancia lo script."
 fi

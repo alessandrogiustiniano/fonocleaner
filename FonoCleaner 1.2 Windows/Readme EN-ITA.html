@@ -74,6 +74,49 @@
     padding:9px 14px;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:9px}
   kbd{font-family:ui-monospace,monospace;font-size:12px;background:var(--card2);
     border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--accent)}
+  /* niente parola sola sull'ultima riga */
+  p,li,h1,h2,h3,.warn,.sub{text-wrap:pretty}
+  .copia{display:flex;align-items:stretch;gap:8px;margin:10px 0}
+  .copia code{flex:1;display:block;background:var(--card2);border:1px solid var(--line);border-radius:8px;
+    padding:10px 14px;color:var(--accent);overflow-x:auto;white-space:nowrap;user-select:all}
+  .copia button{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border:0;border-radius:8px;
+    padding:0 14px;background:var(--accent);color:#1c1510;white-space:nowrap}
+  /* (1.2) stessa impaginazione per tutte le guide; titoli nel carattere dell'app */
+  body{line-height:1.65}
+  .wrap{max-width:740px}
+  .hero{gap:18px;margin-bottom:10px}
+  .logo{width:64px;height:64px;border-radius:16px}
+  h1,h2,h3{font-family:Baskerville,"Baskerville Old Face",Georgia,serif;font-weight:400;letter-spacing:0}
+  h1{font-size:32px;line-height:1.15}
+  h2{font-size:22px;margin:38px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:17px;margin:22px 0 6px}
+  .sub{font-size:14px}
+  p,li{font-size:14.5px}
+  .warn,.key,.analogy p,.tldr p{font-size:14px}
+  h2 .dot,h2 .ic{display:none}
+  /* (1.2) indice in alto con i link ai paragrafi */
+  html{scroll-behavior:smooth}
+  h2{scroll-margin-top:18px}
+  .indice{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 20px 16px;margin:22px 0 6px;columns:2;column-gap:28px}
+  .indice .t{column-span:all;font-family:Baskerville,"Baskerville Old Face",Georgia,serif;
+    font-size:17px;color:var(--txt);margin-bottom:6px}
+  .indice a{display:block;break-inside:avoid;color:var(--dim);text-decoration:none;
+    font-size:14px;padding:3px 0}
+  .indice a::before{content:"›";color:var(--accent);margin-right:8px}
+  .indice a:hover{color:var(--accent)}
+  @media (max-width:560px){.indice{columns:1}}
+  /* (1.2) indice su una riga; sezioni con sottosezioni */
+  .indice{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:20px 0 4px;
+    padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    columns:auto;background:none;border-radius:0;border-left:0;border-right:0;padding-left:0;padding-right:0}
+  .indice a{display:inline;font-family:Baskerville,"Baskerville Old Face",Georgia,serif;
+    font-size:18px;color:var(--txt);text-decoration:none;padding:0}
+  .indice a::before{content:none}
+  .indice a:hover{color:var(--accent)}
+  .indice .sep{color:var(--accent);opacity:.7}
+  h3.sez{font-size:19px;color:var(--accent);margin:26px 0 8px}
+  h2 + h3.sez{margin-top:4px}
 </style>
 </head>
 <body>
@@ -85,55 +128,38 @@
   </div>
 
   <div class="hero">
-    <img class="logo" src="data:image/png;base64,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" alt="FonoCleaner">
+    <img class="logo" src="data:image/png;base64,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PNQilEvlb/3yXPzbBw4cCGD1LwfxrcRcNuDGnn32ICqn9eHvffsfuJ7z9UwmvXZhoYCngaHiqg6O4OXrtxusk0sNlSW07Rihl04kKV6IlFLewEAOKe2z1Sj83YefOvDH4L2vfW35iL/sDGCEvTo0OenARfyf331uXdZzvqqIvpDJpDPFUgXRtEhrBSaxOy+szEh3DySDbUSS53ouwrulUqVCpP+oUqz83qOf+5334Oo9s39/bGqTlw1tG/xG3/QvJr+508+kvqzj+JlMOrUWQqBSDXjbFi1Nd0wEqzONV6720O30YOTa9g60g3Au3EvYJZj85UrlnEPOIaLgmw989iuv4+hr8fOvhquNxTXBuomQBjjRX01+eyTw6ZGY6FM6ju/SFF+XTqd9u/t259TrykIiyLJJZblSCZRy3iFFL3nK/X4lLr3wyNO/w7V9POuv0c27GtrKABZsG+zapZRhBODw4cMezf/NFkV0XVQNNpFyRjXpPinZSRzS/pCAl6lpRaqkSU87pE8p339r7+AN76h9+2rBHBR1PHvsmF4uQ69rAImAhwNnd81NdQkwJhgbjFEnb6mjF7sEamJiQu3atUuN1apY9nby2VcQUraN6l0Ec0wNXztNjx566KGHHnrooYceeuihhx566KGHHnro4W81/j97KlaDstaZTwAAAABJRU5ErkJggg==" alt="FonoCleaner">
     <div>
       <h1>FonoCleaner <span class="ver">1.2 · Windows</span></h1>
-      <div class="sub L it show">Tutti i brani allo stesso livello · la dinamica resta intatta</div>
-      <div class="sub L en">All tracks at the same level · dynamics stay intact</div>
+      <div class="sub L it show">Cura la tua libreria lossless</div>
+      <div class="sub L en">Care for your lossless library</div>
     </div>
   </div>
 
 <!-- ======================= ITALIANO ======================= -->
 <div class="L it show">
 
-  <h2><span class="dot"></span>Installazione</h2>
-  <div class="card">
-    <div class="step"><div class="num">1</div><div class="body">
-      <h3 style="margin-top:0">Apri FonoCleaner.exe</h3>
-      <p style="margin:2px 0">Non si installa niente e non serve Python. Puoi tenerlo dove vuoi.</p>
-    </div></div>
-    <div class="step"><div class="num">2</div><div class="body">
-      <h3 style="margin-top:0">Primo avvio</h3>
-      <p style="margin:2px 0">L'app non ha una firma a pagamento, quindi SmartScreen la blocca la prima volta:
-      <b>Ulteriori informazioni</b> → <b>Esegui comunque</b>.</p>
-    </div></div>
-    <div class="step"><div class="num">3</div><div class="body">
-      <h3 style="margin-top:0">Strumenti</h3>
-      <p style="margin:2px 0">Al primo avvio FonoCleaner scarica ffmpeg e sox. Serve internet e qualche minuto.</p>
-    </div></div>
-  </div>
-  <div class="warn">Se il download non parte, di solito è l'antivirus: mettilo in pausa, riapri l'app, poi riattivalo.
-    Gli strumenti stanno in <code>%LOCALAPPDATA%\FonoCleaner\tools</code>. Se non compare "Esegui comunque":
-    tasto destro su FonoCleaner.exe → <b>Proprietà</b> → <b>Sblocca</b> → OK.</div>
+  <nav class="indice"><a href="#it-s1">Come si usa</a><span class="sep">·</span><a href="#it-s2">Suono</a><span class="sep">·</span><a href="#it-s3">Ordine</a><span class="sep">·</span><a href="#it-s4">Salute</a><span class="sep">·</span><a href="#it-s5">Preset</a></nav>
 
-  <h2><span class="dot"></span>La schermata iniziale</h2>
+  <h2 id="it-s1">Come si usa</h2>
+  <h3 class="sez" id="it-home">La schermata iniziale</h3>
   <div class="card">
     <ul style="margin:0">
-      <li><b>Suono</b> — <b>Ricampiona e converti</b> (alta risoluzione → 48 o 44.1 kHz; WAV, AIFF, FLAC) e
-        <b>Normalizza</b> (stesso livello percepito, dinamica intatta).</li>
-      <li><b>Ordine</b> — <b>Pulizia</b> (file di servizio e non audio), <b>Rinomina</b> (nomi coerenti) e <b>Tag</b> (metadati in ordine).</li>
       <li><b>Salute</b> — controllo della libreria e correzioni.</li>
-      <li><b>Avvio veloce</b> — Suono, Ordine e Salute in fila, con le tue impostazioni.</li>
+      <li><b>Ordine</b> — <b>Pulizia</b>, <b>Rinomina</b> e <b>Tag e metadati</b>.</li>
+      <li><b>Suono</b> — <b>Ricampiona e converti</b> e <b>Normalizza</b>.</li>
+      <li><b>Avvio veloce</b> — Salute, Ordine e Suono in fila, con le tue impostazioni.</li>
     </ul>
   </div>
   <div class="tasti">
-    <div class="tasto"><kbd>↑ ↓</kbd>scegli il blocco</div>
-    <div class="tasto"><kbd>→ / Invio</kbd>entra</div>
-    <div class="tasto"><kbd>←</kbd>torna alla home</div>
+    <div class="tasto"><kbd>← → ↑ ↓</kbd>ti muovi tra blocchi e pulsanti</div>
+    <div class="tasto"><kbd>← →</kbd>nelle Opzioni, cambi la scelta della riga</div>
+    <div class="tasto"><kbd>Invio</kbd>entra, o attiva quello che hai scelto</div>
+    <div class="tasto"><kbd>Esc</kbd>chiude le Opzioni, o torna alla home</div>
   </div>
-  <p>La lingua si cambia dal menu <b>IT / EN</b> in alto a destra.</p>
+  <p>La lingua si cambia dal menu <b>IT / EN</b> in alto a destra, il tema con <b>Dark · Light</b> in basso a destra.</p>
 
-  <h2><span class="dot"></span>Come si usa</h2>
+  <h3 class="sez" id="it-passi">Passo per passo</h3>
   <div class="card">
     <div class="step"><div class="num">1</div><div class="body">
       <h3 style="margin-top:0">Scegli la cartella</h3>
@@ -142,7 +168,8 @@
     <div class="step"><div class="num">2</div><div class="body">
       <h3 style="margin-top:0">Avvia</h3>
       <p style="margin:2px 0">In Suono, <b>Anteprima</b> mostra cosa cambierebbe senza scrivere niente.
-      Gli originali restano intatti, salvo con <b>Sovrascrivi gli originali</b>.</p>
+      Gli originali restano intatti, salvo con <b>Originali › Sovrascrivi</b>.
+      Ogni strumento ha <b>Opzioni</b> per le impostazioni e <b>Come funziona</b>, una spiegazione in pochi passi che si apre e si chiude.</p>
     </div></div>
     <div class="step"><div class="num">3</div><div class="body">
       <h3 style="margin-top:0">Interrompi o metti in pausa</h3>
@@ -150,15 +177,10 @@
       Se rilanci, i file già fatti vengono saltati.</p>
     </div></div>
   </div>
-  <p><b>Ordine consigliato:</b> Salute → Pulizia → Ricampiona e converti → Normalizza → Rinomina → Tag.
+  <p><b>Ordine consigliato:</b> Salute → Pulizia → Ricampiona e converti → Normalizza → Rinomina → Tag.<br>
   L'Avvio veloce lo segue già.</p>
 
-  <h2><span class="dot"></span>Preset</h2>
-  <p>Le impostazioni dei pannelli formano il preset. Quando cambi qualcosa compare un pallino: dal menu
-  <b>Preset</b> scegli <b>Salva</b> o <b>Salva come nuovo</b>. All'avvio si riapre l'ultimo usato.
-  <b>Standard</b> non si modifica.</p>
-
-  <h2><span class="dot"></span>Avvio veloce</h2>
+  <h3 class="sez" id="it-avvio">Avvio veloce</h3>
   <p>Premi <b>Vai</b>: FonoCleaner calcola cosa farà e chiede conferma.</p>
   <ul>
     <li><span class="tag">Su una copia</span> <b>consigliato.</b> Crea <code>Nome cartella - FonoCleaner</code> e lavora
@@ -167,51 +189,59 @@
   </ul>
   <p><b>Interrompi</b> ferma tutta la sequenza.</p>
 
-  <h2><span class="dot"></span>Suono · Normalizza</h2>
+  <h2 id="it-s2">Suono</h2>
+  <h3 class="sez" id="it-normalizza">Normalizza</h3>
   <p>Porta i brani allo stesso livello percepito (<b>-16 LUFS</b> di default) con un solo guadagno lineare:
-  niente compressione, niente EQ. Tag, copertine e bit (16 o 24) restano; il FLAC esce alla compressione
-  massima. Se il disco si riempie, si ferma e lo scrive: nessun file resta a metà.</p>
+  niente compressione, niente EQ. Tag, copertine e bit (16 o 24) restano; il FLAC esce alla
+  compressione scelta in Opzioni. Se il disco si riempie, si ferma e lo scrive: nessun file resta a metà.</p>
   <p>Per ogni brano: <code style="color:var(--accent)">gain = min(target − LUFS, ceiling − true_peak)</code>.
   I brani troppo forti si abbassano, quelli piani si alzano finché il picco lo permette; nessuno supera il ceiling.</p>
   <ul>
     <li><span class="tag">Target LUFS</span> consigliato <b>-16</b>.</li>
     <li><span class="tag">Ceiling</span> tetto true peak, consigliato <b>-1.0 dBTP</b>.</li>
-    <li><span class="tag">Correggi L/R</span> pareggia un lieve squilibrio tra i canali, tipico dei rip da vinile.
-      Spento, la misura è quasi due volte più veloce.</li>
+    <li><span class="tag">Bilanciamento L/R</span> <b>Correggi</b> pareggia un lieve squilibrio tra i canali, tipico dei rip da vinile.
+      Con <b>Lascia com'è</b> (di base) la misura è quasi due volte più veloce.</li>
     <li><span class="tag">Soglia L/R</span> corregge solo gli squilibri sotto questo valore. Consigliato <b>1.5 dB</b>.</li>
-    <li><span class="tag">Processi paralleli</span> file lavorati insieme. Il default dipende dal tuo PC;
-      su disco esterno tienilo a 3–4.</li>
-    <li><span class="tag">Salta i brani già normalizzati</span> FonoCleaner segna i brani che normalizza e la volta dopo lavora
-      solo sui nuovi. Se cambi target o ceiling, li rifà.</li>
+    <li><span class="tag">Processi paralleli</span> file lavorati insieme. Consigliato: metà dei core del processore, da 2 a 8.
+      Oltre, i file si contendono il disco e non si guadagna tempo. Su disco esterno tienilo a 3–4.</li>
+    <li><span class="tag">Già normalizzati</span> FonoCleaner segna i brani che normalizza. Con <b>Salta</b> (di base) la volta
+      dopo lavora solo sui nuovi, con <b>Rifai</b> li rifà tutti. Se cambi target o ceiling, li rifà comunque.</li>
+    <li><span class="tag">Compressione FLAC</span> <b>8</b> = file più piccoli, <b>5</b> = circa un terzo più veloce.
+      Il suono è identico: FLAC è lossless a ogni livello. Vale anche per Riporta a 16 bit e Correggi.</li>
   </ul>
   <div class="warn"><b>Pensata per i lossless</b> (WAV, AIFF, FLAC, ALAC). Riscrivere MP3 o AAC ne peggiora la
   qualità.</div>
-  <div class="warn danger"><b>Sovrascrivi gli originali.</b> Di base FonoCleaner scrive in una cartella
-  <code>-NORM</code>. Con Sovrascrivi modifica i tuoi file e non si torna indietro: usalo solo con un backup.</div>
-  <p>A fine lavoro, nella cartella <code>-NORM</code>, <b>Verifica</b> controlla che ci siano tutti i file; poi puoi
-  aprirla o eliminare gli originali (con parola di conferma).</p>
+  <div class="warn danger"><b>Originali › Sovrascrivi.</b> Di base i brani nuovi vanno in una cartella accanto alla tua, con
+  lo stesso nome più <code>-NORM</code>. Con Sovrascrivi FonoCleaner non crea cartelle: modifica i tuoi file e non si torna indietro. Usalo solo con un backup.</div>
+  <p>A fine lavoro, <b>Apri la cartella con i brani normalizzati</b> te li mostra in Esplora file. Gli originali restano
+  dove sono: se non ti servono più, eliminali tu.</p>
 
-  <h2><span class="dot"></span>Suono · Ricampiona e converti</h2>
+  <h3 class="sez" id="it-16lufs">Perché -16 LUFS</h3>
+  <p>È il livello di Apple Music e rispetta i master dinamici. In cuffia i brani dinamici possono sembrare più
+  forti: il riferimento è il soundsystem.</p>
+
+  <h3 class="sez" id="it-ricampiona">Ricampiona e converti</h3>
   <p>Porta i file ad alta risoluzione a <b>48 o 44.1 kHz</b> con SoX, restando lossless, e converte tra
   <b>WAV, AIFF e FLAC</b>.</p>
   <ul>
     <li><span class="tag">Frequenza</span> 48 kHz (consigliato), 44.1 kHz o Uguale. Tocca solo i file più alti.</li>
     <li><span class="tag">Formato</span> Uguale, FLAC, AIFF o WAV. Sono tutti lossless; FLAC occupa circa la metà.</li>
-    <li><span class="tag">Compressione FLAC</span> da 0 a 8, consigliato <b>5</b>. Cambia peso e velocità, non la qualità.</li>
+    <li><span class="tag">Compressione FLAC</span> compare se scegli FLAC: da 0 a 8, consigliato <b>5</b>. Cambia peso e velocità, non la qualità.</li>
     <li><span class="tag">Profondità</span> Uguale, 24 o 16 bit, solo verso il basso. A 16 bit si aggiunge il dither.</li>
     <li><span class="tag">Qualità</span> SoX al massimo (<code>rate -v -b 99.7</code>), senza aliasing. Se cambia solo
       il formato, l'audio resta identico bit per bit.</li>
     <li><span class="tag">Tag e copertine</span> restano. Se il formato non cambia (WAV → WAV, AIFF → AIFF) restano anche gli
       altri metadati (bext, cue, dati Traktor, marker), con i marker spostati nello stesso punto del brano se cambia la
       frequenza. I WAV escono con l'intestazione standard, letta anche dai CDJ.</li>
-    <li><span class="tag">Dove scrive</span> in una cartella a parte (es. <code>Musica-48k</code>). C'è anche Sovrascrivi,
-      con avviso.</li>
+    <li><span class="tag">Originali</span> <b>Cartella a parte</b> (es. <code>Musica-48k</code>) o <b>Sovrascrivi</b>, che chiede
+      conferma.</li>
     <li><span class="tag">Esclusi</span> i file lossy. I file rovinati vengono segnalati nel registro.</li>
   </ul>
   <div class="warn"><b>Abbassare frequenza o bit non è reversibile.</b> Per questo di base si scrive in una cartella
   a parte.</div>
 
-  <h2><span class="dot"></span>Ordine · Pulizia</h2>
+  <h2 id="it-s3">Ordine</h2>
+  <h3 class="sez" id="it-pulizia">Pulizia</h3>
   <p>Toglie file di servizio e nascosti dalle cartelle musicali. I file audio non vengono mai toccati.</p>
   <ul>
     <li><span class="tag">File ._*</span> copie che il Mac crea sui dischi exFAT.</li>
@@ -222,7 +252,7 @@
   </ul>
   <p><b>Quarantena</b> (consigliato) sposta in <code>_QUARANTENA_pulizia</code>; <b>Cancella</b> elimina.</p>
 
-  <h2><span class="dot"></span>Ordine · Rinomina</h2>
+  <h3 class="sez" id="it-rinomina">Rinomina</h3>
   <p>Sistema i nomi di file e cartelle. Il registro mostra ogni nome prima → dopo. Se il nome nuovo esiste già,
   quell'elemento viene saltato.</p>
   <ul>
@@ -232,121 +262,108 @@
     <li><span class="tag">Spazi di troppo</span> doppi spazi e spazio prima dell'estensione.</li>
     <li><span class="tag">Diciture superflue</span> “Original Mix”, “Vinyl Only”, “Master Digital”.</li>
     <li><span class="tag">Virgola coerente</span> <code>a ,b</code> → <code>a, b</code>.</li>
-    <li><span class="tag">Maiuscole</span> Title Case che rispetta sigle e numeri (DJ, EP, II, 2nd, 3PM…).</li>
+    <li><span class="tag">Maiuscole</span> alle cartelle, ai file o a entrambi: Title Case che rispetta sigle e numeri (DJ, EP, II, 2nd, 3PM…).</li>
   </ul>
   <p>Le prime quattro sono attive di base.</p>
   <div class="warn">La rinomina cambia i nomi dei file originali, senza copia.</div>
 
-  <h2><span class="dot"></span>Ordine · Tag</h2>
+  <h3 class="sez" id="it-tag">Tag e metadati</h3>
   <p>Mette in ordine i metadati dei file audio. L'audio non viene mai toccato.</p>
   <ul>
-    <li><span class="tag">Tieni solo i tag standard</span> restano titolo, artista, album, artista album, anno, genere,
+    <li><span class="tag">Metadati › Solo standard</span> restano titolo, artista, album, artista album, anno, genere,
       traccia, disco, commento, raggruppamento, compositore, encoder e copertina. Il resto va via: URL, ID dei servizi
       online, ReplayGain, testi, campi personalizzati.</li>
-    <li><span class="tag">Tieni anche BPM, tonalità…</span> conserva BPM, tonalità, etichetta, catalogo e ISRC (attiva di base).</li>
-    <li><span class="tag">Dati dei programmi DJ</span> conserva cue point, beatgrid ed energia che Serato, Traktor e
+    <li><span class="tag">BPM, tonalità… › Tieni</span> conserva BPM, tonalità, etichetta, catalogo e ISRC (attiva di base).</li>
+    <li><span class="tag">Dati DJ › Tieni</span> conserva cue point, beatgrid ed energia che Serato, Traktor e
       Mixed In Key salvano nei file (attiva di base). Rekordbox tiene tutto nel suo database: non viene toccato.</li>
-    <li><span class="tag">Maiuscole nei tag</span> titolo, artista, album e artista album con le stesse regole di Rinomina.</li>
+    <li><span class="tag">Maiuscole › Correggi</span> titolo, artista, album e artista album con le stesse regole di Rinomina.</li>
   </ul>
   <p>Il marcatore dei brani già normalizzati resta sempre.</p>
   <div class="warn">I tag tolti non si possono recuperare: prima di partire FonoCleaner chiede conferma.
     Se non sei sicuro, prova su una copia o usa l'Avvio veloce, che di base lavora su una copia.</div>
 
-  <h2><span class="dot"></span>Salute</h2>
-  <p>Controlla la libreria e corregge ciò che le compete. Ogni voce ha la sua spunta, salvata nel preset.
-  Il controllo non modifica niente.</p>
+  <h2 id="it-s4">Salute</h2>
+  <p>Controlla la libreria e corregge ciò che le compete. Clicca un riquadro per accenderlo o spegnerlo, poi <b>Avvia</b>;
+  la scelta resta nel preset. Il controllo non modifica niente.</p>
   <ul>
-    <li><span class="tag">Controllo rapido</span> pochi secondi: cartelle vuote, percorsi troppo lunghi (oltre 240
+    <li><span class="tag">Controlli rapidi</span> pochi secondi: cartelle vuote, percorsi troppo lunghi (oltre 240
       caratteri dalla cartella scelta), file lossy, tag mancanti (file senza titolo, artista o album, elencati per
       cartella).</li>
-    <li><span class="tag">Controllo approfondito</span> ascolta ogni file, quindi è lento: file rotti, doppioni
+    <li><span class="tag">Controlli lenti</span> (segnati <b>lento</b>) ascoltano ogni file: file rotti, doppioni
       (confronta il suono, non i nomi), falsi stereo, falsi 24 bit. <b>Processi paralleli</b> indica quanti file controllare
       insieme; su disco esterno tienilo a 2–3.</li>
     <li><span class="tag">Falsi 24 bit</span> file a 24 bit il cui audio ha la risoluzione di un 16 bit: un 16 bit con
       zeri in coda, o un 16 bit a cui è stato applicato un guadagno. Legge i valori dei campioni, non lo spettro: un 16 bit ricampionato a 96 kHz non viene riconosciuto.
       <b>Riporta a 16 bit</b> riscrive i file trovati nello stesso formato con tutti i metadati (tag, copertine,
       dati DJ, chunk WAV/AIFF, blocchi FLAC) e libera spazio.</li>
-    <li><span class="tag">Ricorda i file già controllati</span> accesa di base. Un file già controllato e non cambiato
-      (stesso peso e stessa data di modifica) non viene riascoltato: dalla seconda volta il controllo approfondito è
-      molto più veloce. Vale anche per l'Avvio veloce. I file rotti si ricontrollano sempre. Togli la spunta per
-      riascoltare tutto.</li>
+    <li><span class="tag">Già controllati</span> <b>Salta</b> (di base): un file già controllato e non cambiato
+      (stesso peso e stessa data di modifica) non viene ri-analizzato: dalla seconda volta i controlli lenti sono
+      molto più veloci. Vale anche per l'Avvio veloce. I file rotti si ricontrollano sempre. <b>Ricontrolla</b> ri-analizza tutto.</li>
     <li><span class="tag">Risultato</span> una riga per voce. Cartelle vuote → <b>Elimina</b>. File rotti →
       <b>Correggi</b>: ripara quelli con pochi secondi rovinati, sposta in <code>_ROTTI_quarantena</code> quelli
-      troncati. Sotto c'è l'elenco dei file di ogni voce.</li>
+      troncati. Falsi 24 bit →
+      <b>Riporta a 16 bit</b>. Sotto, il <b>Resoconto</b> elenca i file di ogni voce.</li>
     <li><span class="tag">Ignora</span> nasconde una voce dai risultati; <b>Mostra di nuovo</b> la riporta.</li>
-    <li><span class="tag">Dati Traktor</span> se Traktor dice “ID3-Tags could not be read”, <b>Cerca</b> trova i WAV con
+    <li><span class="tag">Riparazioni</span> se Traktor dice “ID3-Tags could not be read”, <b>Cerca</b> trova i WAV con
       i dati che Traktor salva nel file e <b>Correggi</b> toglie solo quelli. Traktor li ricrea alla prossima analisi;
       cue e griglie restano nella collezione.</li>
   </ul>
 
-  <h2><span class="dot"></span>Perché -16 LUFS</h2>
-  <p>È il livello di Apple Music e rispetta i master dinamici. In cuffia i brani dinamici possono sembrare più
-  forti: il riferimento è il soundsystem.</p>
+  <h2 id="it-s5">Preset</h2>
+  <p>Le impostazioni dei pannelli formano il preset. Quando cambi qualcosa compare un pallino: dal menu
+  <b>Preset</b> scegli <b>Salva</b> o <b>Salva come nuovo</b>; da lì si creano ed eliminano. All'avvio si riapre l'ultimo usato.
+  <b>Standard</b> non si modifica.</p>
 
-  <h2><span class="dot"></span>Note</h2>
+  <h2 id="it-s6">Note</h2>
   <ul>
     <li>I preset sono in <code>%APPDATA%\FonoCleaner</code>.</li>
     <li>Per aggiornare basta sostituire <code>FonoCleaner.exe</code>: preset e strumenti restano.</li>
     <li>Le prime volte prova su una copia della cartella.</li>
+    <li>Se il download degli strumenti non parte, di solito è l'antivirus: mettilo in pausa, riapri l'app, poi riattivalo. Gli strumenti stanno in <code>%LOCALAPPDATA%\FonoCleaner\tools</code>.</li>
   </ul>
+
 
   <div class="foot">
     FonoCleaner · nessun dato lascia il tuo PC<br>
     Gratis e open source: se ti è utile, puoi offrirmi un caffè su <a href="https://ko-fi.com/alessandrogiustiniano">Ko-fi</a> ☕<br>
-    Per LUFS, true peak e crest factor c'è la guida <b>“Capire l'audio”</b>.
+    Per LUFS, true peak e crest factor c'è la guida <b>“Capire l'audio”</b> (nell'app: icona del libro, in basso a sinistra).
   </div>
 </div>
 
 <!-- ======================= ENGLISH ======================= -->
 <div class="L en">
 
-  <h2><span class="dot"></span>Installation</h2>
-  <div class="card">
-    <div class="step"><div class="num">1</div><div class="body">
-      <h3 style="margin-top:0">Open FonoCleaner.exe</h3>
-      <p style="margin:2px 0">Nothing to install, no Python needed. Keep it wherever you like.</p>
-    </div></div>
-    <div class="step"><div class="num">2</div><div class="body">
-      <h3 style="margin-top:0">First launch</h3>
-      <p style="margin:2px 0">The app has no paid signature, so SmartScreen blocks it the first time:
-      <b>More info</b> → <b>Run anyway</b>.</p>
-    </div></div>
-    <div class="step"><div class="num">3</div><div class="body">
-      <h3 style="margin-top:0">Tools</h3>
-      <p style="margin:2px 0">On first launch FonoCleaner downloads ffmpeg and sox. It needs internet and a few minutes.</p>
-    </div></div>
-  </div>
-  <div class="warn">If the download doesn't start, it's usually the antivirus: pause it, reopen the app, then turn it back on.
-    The tools live in <code>%LOCALAPPDATA%\FonoCleaner\tools</code>. If "Run anyway" doesn't appear:
-    right-click FonoCleaner.exe → <b>Properties</b> → <b>Unblock</b> → OK.</div>
+  <nav class="indice"><a href="#en-s1">How to use it</a><span class="sep">·</span><a href="#en-s2">Sound</a><span class="sep">·</span><a href="#en-s3">Order</a><span class="sep">·</span><a href="#en-s4">Health</a><span class="sep">·</span><a href="#en-s5">Presets</a></nav>
 
-  <h2><span class="dot"></span>The home screen</h2>
+  <h2 id="en-s1">How to use it</h2>
+  <h3 class="sez" id="en-home">The home screen</h3>
   <div class="card">
     <ul style="margin:0">
-      <li><b>Sound</b> — <b>Resample and convert</b> (high resolution → 48 or 44.1 kHz; WAV, AIFF, FLAC) and
-        <b>Normalize</b> (same perceived level, dynamics intact).</li>
-      <li><b>Order</b> — <b>Cleanup</b> (service and non-audio files), <b>Rename</b> (consistent names) and <b>Tags</b> (tidy metadata).</li>
       <li><b>Health</b> — library check and fixes.</li>
-      <li><b>Quick run</b> — Sound, Order and Health in a row, with your settings.</li>
+      <li><b>Order</b> — <b>Cleanup</b>, <b>Rename</b> and <b>Tags and metadata</b>.</li>
+      <li><b>Sound</b> — <b>Resample and convert</b> and <b>Normalize</b>.</li>
+      <li><b>Quick run</b> — Health, Order and Sound in a row, with your settings.</li>
     </ul>
   </div>
   <div class="tasti">
-    <div class="tasto"><kbd>↑ ↓</kbd>choose a block</div>
-    <div class="tasto"><kbd>→ / Enter</kbd>open it</div>
-    <div class="tasto"><kbd>←</kbd>back to home</div>
+    <div class="tasto"><kbd>← → ↑ ↓</kbd>move between blocks and buttons</div>
+    <div class="tasto"><kbd>← →</kbd>in Options, change the choice on that row</div>
+    <div class="tasto"><kbd>Enter</kbd>open it, or press what you chose</div>
+    <div class="tasto"><kbd>Esc</kbd>closes Options, or goes back to home</div>
   </div>
-  <p>Change the language from the <b>IT / EN</b> menu at the top right.</p>
+  <p>Change the language from the <b>IT / EN</b> menu at the top right, and the theme with <b>Dark · Light</b> at the bottom right.</p>
 
-  <h2><span class="dot"></span>How to use it</h2>
+  <h3 class="sez" id="en-passi">Step by step</h3>
   <div class="card">
     <div class="step"><div class="num">1</div><div class="body">
       <h3 style="margin-top:0">Choose the folder</h3>
       <p style="margin:2px 0">with <b>Choose…</b>. It applies to every panel, subfolders included.</p>
     </div></div>
     <div class="step"><div class="num">2</div><div class="body">
-      <h3 style="margin-top:0">Run</h3>
+      <h3 style="margin-top:0">Start</h3>
       <p style="margin:2px 0">In Sound, <b>Preview</b> shows what would change without writing anything.
-      Originals stay untouched, unless you use <b>Overwrite originals</b>.</p>
+      Originals stay untouched, unless you choose <b>Originals › Overwrite</b>.
+      Each tool has <b>Options</b> for its settings and <b>How it works</b>, a few short steps you can open and close.</p>
     </div></div>
     <div class="step"><div class="num">3</div><div class="body">
       <h3 style="margin-top:0">Stop or pause</h3>
@@ -354,14 +371,10 @@
       If you run it again, files already done are skipped.</p>
     </div></div>
   </div>
-  <p><b>Recommended order:</b> Health → Cleanup → Resample and convert → Normalize → Rename → Tags.
+  <p><b>Recommended order:</b> Health → Cleanup → Resample and convert → Normalize → Rename → Tags.<br>
   Quick run already follows it.</p>
 
-  <h2><span class="dot"></span>Presets</h2>
-  <p>Your panel settings make up the preset. When you change something a dot appears: from the <b>Preset</b> menu
-  choose <b>Save</b> or <b>Save as new</b>. The last preset used reopens at launch. <b>Standard</b> can't be changed.</p>
-
-  <h2><span class="dot"></span>Quick run</h2>
+  <h3 class="sez" id="en-avvio">Quick run</h3>
   <p>Press <b>Go</b>: FonoCleaner works out what it will do and asks for confirmation.</p>
   <ul>
     <li><span class="tag">On a copy</span> <b>recommended.</b> Creates <code>Folder name - FonoCleaner</code> and works
@@ -370,50 +383,58 @@
   </ul>
   <p><b>Stop</b> halts the whole sequence.</p>
 
-  <h2><span class="dot"></span>Sound · Normalize</h2>
+  <h2 id="en-s2">Sound</h2>
+  <h3 class="sez" id="en-normalizza">Normalize</h3>
   <p>Brings tracks to the same perceived level (<b>-16 LUFS</b> by default) with a single linear gain:
-  no compression, no EQ. Tags, artwork and bit depth (16 or 24) stay; FLAC is written at maximum
-  compression. If the disk fills up it stops and says so: no file is left half-written.</p>
+  no compression, no EQ. Tags, artwork and bit depth (16 or 24) stay; FLAC is written at the
+  compression set in Options. If the disk fills up it stops and says so: no file is left half-written.</p>
   <p>For each track: <code style="color:var(--accent)">gain = min(target − LUFS, ceiling − true_peak)</code>.
   Loud tracks go down, quiet ones go up as far as the peak allows; none goes over the ceiling.</p>
   <ul>
     <li><span class="tag">Target LUFS</span> recommended <b>-16</b>.</li>
     <li><span class="tag">Ceiling</span> true peak limit, recommended <b>-1.0 dBTP</b>.</li>
-    <li><span class="tag">Fix L/R</span> evens out a slight imbalance between channels, common in vinyl rips.
-      With it off, measuring is almost twice as fast.</li>
+    <li><span class="tag">L/R balance</span> <b>Fix</b> evens out a slight imbalance between channels, common in vinyl rips.
+      With <b>Leave as is</b> (the default) measuring is almost twice as fast.</li>
     <li><span class="tag">L/R threshold</span> only fixes imbalances below this value. Recommended <b>1.5 dB</b>.</li>
-    <li><span class="tag">Parallel jobs</span> files processed at once. The default depends on your PC;
-      on an external drive keep it at 3–4.</li>
-    <li><span class="tag">Skip tracks already normalized</span> FonoCleaner marks the tracks it normalizes and next time works
-      only on new ones. If you change target or ceiling, it redoes them.</li>
+    <li><span class="tag">Parallel jobs</span> files processed at once. Recommended: half your processor's cores, from 2 to 8.
+      Beyond that, files compete for the disk and nothing is gained. On an external drive keep it at 3–4.</li>
+    <li><span class="tag">Already normalized</span> FonoCleaner marks the tracks it normalizes. With <b>Skip</b> (the default)
+      next time it works only on new ones; with <b>Redo</b> it does them all again. If you change target or ceiling, it redoes them anyway.</li>
+    <li><span class="tag">FLAC compression</span> <b>8</b> = smaller files, <b>5</b> = about a third faster.
+      The sound is identical: FLAC is lossless at every level. It also applies to Back to 16-bit and Fix.</li>
   </ul>
   <div class="warn"><b>Built for lossless</b> (WAV, AIFF, FLAC, ALAC). Rewriting MP3 or AAC lowers their quality.</div>
-  <div class="warn danger"><b>Overwrite originals.</b> By default FonoCleaner writes to a <code>-NORM</code> folder.
-  Overwrite changes your files and can't be undone: use it only with a backup.</div>
-  <p>When it's done, in the <code>-NORM</code> folder, <b>Verify</b> checks that every file is there; then you can open
-  it or delete the originals (with a confirmation word).</p>
+  <div class="warn danger"><b>Originals › Overwrite.</b> By default the new tracks go into a folder next to yours,
+  with the same name plus <code>-NORM</code>. Overwrite creates no folder: it changes your files and can't be undone. Use it only with a backup.</div>
+  <p>When it's done, <b>Open the folder with the normalized tracks</b> shows them in File Explorer. The originals stay where
+  they are: if you no longer need them, delete them yourself.</p>
 
-  <h2><span class="dot"></span>Sound · Resample and convert</h2>
+  <h3 class="sez" id="en-16lufs">Why -16 LUFS</h3>
+  <p>It's the Apple Music level and it respects dynamic masters. On headphones dynamic tracks can seem louder:
+  the reference is the sound system.</p>
+
+  <h3 class="sez" id="en-ricampiona">Resample and convert</h3>
   <p>Brings high-resolution files down to <b>48 or 44.1 kHz</b> with SoX, staying lossless, and converts between
   <b>WAV, AIFF and FLAC</b>.</p>
   <ul>
     <li><span class="tag">Sample rate</span> 48 kHz (recommended), 44.1 kHz or Same. Only touches higher files.</li>
     <li><span class="tag">Format</span> Same, FLAC, AIFF or WAV. All lossless; FLAC takes about half the space.</li>
-    <li><span class="tag">FLAC compression</span> 0 to 8, recommended <b>5</b>. Changes size and speed, not quality.</li>
+    <li><span class="tag">FLAC compression</span> appears when you choose FLAC: 0 to 8, recommended <b>5</b>. Changes size and speed, not quality.</li>
     <li><span class="tag">Bit depth</span> Same, 24 or 16 bit, only downwards. At 16 bit dither is added.</li>
     <li><span class="tag">Quality</span> SoX at its best setting (<code>rate -v -b 99.7</code>), no aliasing. If only the
       format changes, the audio stays bit-for-bit identical.</li>
     <li><span class="tag">Tags and artwork</span> stay. If the format doesn't change (WAV → WAV, AIFF → AIFF) the other
       metadata stay too (bext, cue, Traktor data, markers), with markers moved to the same point of the track when the
       sample rate changes. WAVs get the standard header, read by CDJs too.</li>
-    <li><span class="tag">Where it writes</span> a separate folder (e.g. <code>Music-48k</code>). Overwrite is also
-      available, with a warning.</li>
+    <li><span class="tag">Originals</span> <b>Separate folder</b> (e.g. <code>Music-48k</code>) or <b>Overwrite</b>, which asks for
+      confirmation.</li>
     <li><span class="tag">Skipped</span> lossy files. Damaged files are reported in the log.</li>
   </ul>
   <div class="warn"><b>Lowering sample rate or bit depth can't be undone.</b> That's why it writes to a separate
   folder by default.</div>
 
-  <h2><span class="dot"></span>Order · Cleanup</h2>
+  <h2 id="en-s3">Order</h2>
+  <h3 class="sez" id="en-pulizia">Cleanup</h3>
   <p>Removes service and hidden files from music folders. Audio files are never touched.</p>
   <ul>
     <li><span class="tag">._* files</span> copies a Mac creates on exFAT drives.</li>
@@ -424,43 +445,43 @@
   </ul>
   <p><b>Quarantine</b> (recommended) moves them to <code>_QUARANTENA_pulizia</code>; <b>Delete</b> removes them.</p>
 
-  <h2><span class="dot"></span>Order · Rename</h2>
+  <h3 class="sez" id="en-rinomina">Rename</h3>
   <p>Tidies file and folder names. The log shows each name before → after. If the new name already exists, that
   item is skipped.</p>
   <ul>
     <li><span class="tag">Special characters</span> evens out dashes, quotes and apostrophes; removes invisible spaces.</li>
     <li><span class="tag">Backslash</span> removes the backslash before an apostrophe.</li>
-    <li><span class="tag">Underscore → spaces</span> <code>my_track</code> → <code>my track</code>.</li>
+    <li><span class="tag">Underscores → spaces</span> <code>my_track</code> → <code>my track</code>.</li>
     <li><span class="tag">Extra spaces</span> double spaces and the space before the extension.</li>
-    <li><span class="tag">Redundant labels</span> “Original Mix”, “Vinyl Only”, “Master Digital”.</li>
+    <li><span class="tag">Extra labels</span> “Original Mix”, “Vinyl Only”, “Master Digital”.</li>
     <li><span class="tag">Consistent commas</span> <code>a ,b</code> → <code>a, b</code>.</li>
-    <li><span class="tag">Capitals</span> Title Case that respects acronyms and numbers (DJ, EP, II, 2nd, 3PM…).</li>
+    <li><span class="tag">Title Case</span> for folders, files or both; it respects acronyms and numbers (DJ, EP, II, 2nd, 3PM…).</li>
   </ul>
   <p>The first four are on by default.</p>
   <div class="warn">Rename changes the names of the original files, with no copy.</div>
 
-  <h2><span class="dot"></span>Order · Tags</h2>
+  <h3 class="sez" id="en-tag">Tags and metadata</h3>
   <p>Tidies up the metadata of your audio files. The audio is never touched.</p>
   <ul>
-    <li><span class="tag">Keep only the standard tags</span> title, artist, album, album artist, year, genre, track, disc,
+    <li><span class="tag">Metadata › Standard only</span> title, artist, album, album artist, year, genre, track, disc,
       comment, grouping, composer, encoder and cover art stay. The rest goes: URLs, online service IDs, ReplayGain,
       lyrics, custom fields.</li>
-    <li><span class="tag">Also keep BPM, key…</span> keeps BPM, key, label, catalog number and ISRC (on by default).</li>
-    <li><span class="tag">DJ software data</span> keeps the cue points, beatgrids and energy that Serato, Traktor and
+    <li><span class="tag">BPM, key… › Keep</span> keeps BPM, key, label, catalog number and ISRC (on by default).</li>
+    <li><span class="tag">DJ data › Keep</span> keeps the cue points, beatgrids and energy that Serato, Traktor and
       Mixed In Key save in the files (on by default). Rekordbox keeps everything in its own database: it isn't touched.</li>
-    <li><span class="tag">Title Case in tags</span> title, artist, album and album artist with the same rules as Rename.</li>
+    <li><span class="tag">Capitals › Fix</span> title, artist, album and album artist with the same rules as Rename.</li>
   </ul>
   <p>The marker of already normalized tracks always stays.</p>
   <div class="warn">Removed tags can't be recovered: FonoCleaner asks before it starts.
     If you're not sure, try it on a copy or use Quick run, which works on a copy by default.</div>
 
-  <h2><span class="dot"></span>Health</h2>
-  <p>Checks the library and fixes what belongs to it. Every item has its own box, saved in the preset.
-  The check changes nothing.</p>
+  <h2 id="en-s4">Health</h2>
+  <p>Checks the library and fixes what belongs to it. Click a tile to turn it on or off, then <b>Start</b>;
+  the choice is saved in the preset. The check changes nothing.</p>
   <ul>
-    <li><span class="tag">Quick check</span> a few seconds: empty folders, paths too long (over 240 characters from the
+    <li><span class="tag">Quick checks</span> a few seconds: empty folders, paths too long (over 240 characters from the
       chosen folder), lossy files, missing tags (files without title, artist or album, listed by folder).</li>
-    <li><span class="tag">Deep check</span> listens to every file, so it's slow: broken files, duplicates (compares the
+    <li><span class="tag">Slow checks</span> (marked <b>slow</b>) listen to every file: broken files, duplicates (compares the
       sound, not the names), fake stereo, fake 24-bit. <b>Parallel jobs</b> sets how many files are checked at once; on an external
       drive keep it at 2–3.</li>
     <li><span class="tag">Fake 24-bit</span> 24-bit files whose audio has 16-bit resolution: a 16-bit file padded with
@@ -468,33 +489,35 @@
       sample values, not the spectrum: a 16-bit file resampled to 96 kHz is not detected. <b>Back to 16-bit</b> rewrites
       the files found in the same format with all metadata (tags, covers, DJ data, WAV/AIFF chunks, FLAC blocks)
       and frees space.</li>
-    <li><span class="tag">Remember files already checked</span> on by default. A file already checked and unchanged (same
-      size and modification date) is not listened to again: from the second time the deep check is much faster. It also
-      applies to Quick start. Broken files are always checked again. Untick it to listen to everything again.</li>
+    <li><span class="tag">Already checked</span> <b>Skip</b> (the default): a file already checked and unchanged (same
+      size and modification date) is not re-analyzed: from the second time the slow checks are much faster. It also
+      applies to Quick run. Broken files are always checked again. <b>Check again</b> re-analyzes everything.</li>
     <li><span class="tag">Result</span> one line per item. Empty folders → <b>Delete</b>. Broken files → <b>Fix</b>:
-      repairs those with a few damaged seconds, moves truncated ones to <code>_ROTTI_quarantena</code>. Below is the
-      list of files for each item.</li>
+      repairs those with a few damaged seconds, moves truncated ones to <code>_ROTTI_quarantena</code>. Fake 24-bit →
+      <b>Back to 16-bit</b>. Below, the <b>Report</b> lists the files for each item.</li>
     <li><span class="tag">Ignore</span> hides an item from the results; <b>Show again</b> brings it back.</li>
-    <li><span class="tag">Traktor data</span> if Traktor says “ID3-Tags could not be read”, <b>Search</b> finds the WAVs
+    <li><span class="tag">Repairs</span> if Traktor says “ID3-Tags could not be read”, <b>Search</b> finds the WAVs
       holding the data Traktor saves in the file and <b>Fix</b> removes only that. Traktor rebuilds it on the next
       analysis; cues and grids stay in its collection.</li>
   </ul>
 
-  <h2><span class="dot"></span>Why -16 LUFS</h2>
-  <p>It's the Apple Music level and it respects dynamic masters. On headphones dynamic tracks can seem louder:
-  the reference is the sound system.</p>
+  <h2 id="en-s5">Presets</h2>
+  <p>Your panel settings make up the preset. When you change something a dot appears: from the <b>Preset</b> menu
+  choose <b>Save</b> or <b>Save as new</b>; you also create and delete them there. The last preset used reopens at launch. <b>Standard</b> can't be changed.</p>
 
-  <h2><span class="dot"></span>Notes</h2>
+  <h2 id="en-s6">Notes</h2>
   <ul>
     <li>Presets are stored in <code>%APPDATA%\FonoCleaner</code>.</li>
     <li>To update, replace <code>FonoCleaner.exe</code>: presets and tools stay.</li>
     <li>The first few times, try it on a copy of the folder.</li>
+    <li>If the tools download doesn't start, it's usually the antivirus: pause it, reopen the app, then turn it back on. The tools are in <code>%LOCALAPPDATA%\FonoCleaner\tools</code>.</li>
   </ul>
+
 
   <div class="foot">
     FonoCleaner · no data leaves your PC<br>
     Free and open source: if it's useful to you, you can buy me a coffee on <a href="https://ko-fi.com/alessandrogiustiniano">Ko-fi</a> ☕<br>
-    For LUFS, true peak and crest factor see the <b>“Understanding audio”</b> guide.
+    For LUFS, true peak and crest factor see the <b>“Understanding audio”</b> guide (in the app: book icon, bottom left).
   </div>
 </div>
 
@@ -513,6 +536,37 @@
     var saved = localStorage.getItem('fonocleaner_lang');
     if(saved){ setLang(saved); }
   }catch(e){}
+</script>
+<script>
+  // niente parola sola sull'ultima riga: unisco le ultime due parole di ogni paragrafo
+  (function(){
+    document.querySelectorAll('p, li, .warn, .key, .lead, .intro, h1, h2, h3, .sub, td').forEach(function(el){
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n, last = null;
+      while ((n = w.nextNode())) { if (!n.parentNode.closest('code,pre,kbd,.copia') && /\S\s+\S/.test(n.nodeValue)) last = n; }
+      if (last) last.nodeValue = last.nodeValue.replace(/\s+(\S+\s*)$/, '\u00a0$1');
+    });
+  })();
+  function copia(btn){
+    var testo = btn.previousElementSibling.textContent, fatto = function(){
+      var t = btn.textContent; btn.textContent = btn.dataset.ok; setTimeout(function(){ btn.textContent = t; }, 1500); };
+    if (navigator.clipboard && window.isSecureContext !== false) {
+      navigator.clipboard.writeText(testo).then(fatto, function(){ vecchio(testo); fatto(); });
+    } else { vecchio(testo); fatto(); }
+  }
+  function vecchio(testo){
+    var a = document.createElement('textarea'); a.value = testo; a.style.position = 'fixed'; a.style.opacity = '0';
+    document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch(e) {} a.remove();
+  }
+</script>
+<script>
+  // (1.2) aperta dall'app con un indirizzo come #en-normalizza: lingua giusta e paragrafo in vista
+  (function(){
+    var m = /^#(it|en)-/.exec(location.hash);
+    if (!m) return;
+    setLang(m[1]);
+    var el = document.getElementById(location.hash.slice(1));
+    if (el) setTimeout(function(){ el.scrollIntoView({block: 'start'}); }, 30);
+  })();
 </script>
 </body>
 </html>

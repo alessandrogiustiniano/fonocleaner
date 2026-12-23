@@ -22,6 +22,7 @@ extension AppModel {
         p.convFormato = convFormato == "same" ? nil : convFormato
         p.convBits = convBits == 0 ? nil : convBits
         p.convFlacLivello = convFlacLivello == 5 ? nil : convFlacLivello
+        p.flacLivello = flacLivello == 8 ? nil : flacLivello
         p.renSpeciali = renSpeciali
         p.renBackslash = renBackslash
         p.renUnderscore = renUnderscore
@@ -61,6 +62,7 @@ extension AppModel {
         convFormato = p.convFormato ?? "same"
         convBits = p.convBits ?? 0
         convFlacLivello = p.convFlacLivello ?? 5
+        flacLivello = p.flacLivello == 5 ? 5 : 8
         renSpeciali = p.renSpeciali
         renBackslash = p.renBackslash
         renUnderscore = p.renUnderscore
@@ -136,7 +138,7 @@ extension AppModel {
 
     /// Crea un nuovo preset dallo stato corrente e lo rende attivo.
     func creaPreset(nome: String) {
-        let nuovo = presetDaStatoCorrente(nome: nome.isEmpty ? "Senza nome" : nome)
+        let nuovo = presetDaStatoCorrente(nome: nome.isEmpty ? T("Senza nome", "Untitled") : nome)
         presets.append(nuovo)
         presetStore.saveUserPresets(presets)
         applica(nuovo)
@@ -157,22 +159,23 @@ extension AppModel {
     func startDoppioni() {
         guard let f = folder,
               let script = ScriptRunner.bundledResource("health", ext: "py") else {
-            addLog("Script Salute non trovato."); return
+            addLog(T("Script Salute non trovato.", "Health script not found.")); return
         }
         guard envReady, !ffmpegPath.isEmpty else {
-            addLog("Ambiente non pronto: serve ffmpeg."); return
+            addLog(T("Ambiente non pronto: serve ffmpeg.", "Environment not ready: ffmpeg is needed.")); return
         }
         running = true; finished = false; progress = 0
         doneCount = 0; totalCount = 0
         coppieDoppioni.removeAll()
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
         opAttiva = .doppioni
-        addLog("— Ricerca doppioni —")
+        addLog(T("— Ricerca doppioni —", "— Looking for duplicates —"))
 
         let args = [script, "--mode", "doppioni", "--dir", f.path,
-                    "--ffmpeg", ffmpegPath, "--ffprobe", ffprobePath] + memoriaSaluteArgs()
+                    "--ffmpeg", ffmpegPath, "--ffprobe", ffprobePath,
+                    "--jobs", String(Int(ctlJobs))] + memoriaSaluteArgs()
         healthRun(args: args, onEnd: { [weak self] in
-            self?.addLog("Doppioni trovati: \(self?.coppieDoppioni.count ?? 0) coppie.")
+            if let s = self { s.addLog(s.T("Doppioni trovati: \(s.coppieDoppioni.count) coppie.", "Duplicates found: \(s.coppieDoppioni.count) pairs.")) }
         })
     }
 
@@ -182,7 +185,7 @@ extension AppModel {
     func stopHealth() {
         guard running else { return }
         healthRunner.cancel()
-        addLog("Scansione interrotta.")
+        addLog(T("Scansione interrotta.", "Scan stopped."))
         running = false
         finished = true
     }
@@ -190,17 +193,17 @@ extension AppModel {
     func startRotti() {
         guard let f = folder,
               let script = ScriptRunner.bundledResource("health", ext: "py") else {
-            addLog("Script Salute non trovato."); return
+            addLog(T("Script Salute non trovato.", "Health script not found.")); return
         }
         guard envReady, !ffmpegPath.isEmpty else {
-            addLog("Ambiente non pronto: serve ffmpeg."); return
+            addLog(T("Ambiente non pronto: serve ffmpeg.", "Environment not ready: ffmpeg is needed.")); return
         }
         running = true; finished = false; progress = 0
         doneCount = 0; totalCount = 0
         rottiTrovati.removeAll()
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
         opAttiva = .rotti
-        addLog("— Ricerca file rotti —")
+        addLog(T("— Ricerca file rotti —", "— Looking for broken files —"))
 
         let args = [script, "--mode", "rotti", "--dir", f.path,
                     "--ffmpeg", ffmpegPath, "--ffprobe", ffprobePath,
@@ -234,12 +237,12 @@ extension AppModel {
                 if parts.count >= 3 {
                     let sim = Int(parts[2]) ?? 0
                     self.coppieDoppioni.append((a: parts[0], b: parts[1], sim: sim))
-                    self.addLog("doppione (\(sim)%): \(parts[0])  ⇆  \(parts[1])")
+                    self.addLog(self.T("doppione", "duplicate") + " (\(sim)%): \(parts[0])  ⇆  \(parts[1])")
                 }
             } else if line.hasPrefix("BROKEN ") {
                 let p = String(line.dropFirst(7))
                 self.rottiTrovati.append(p)
-                self.addLog("rotto: " + p)
+                self.addLog(self.T("rotto: ", "broken: ") + p)
             } else if line.hasPrefix("RIPARATO ") || line.hasPrefix("QUARANTENA ") || line.hasPrefix("NONRIPARATO ")
                         || line.hasPrefix("LENTO ") {
                 self.rigaRipara(line)
@@ -274,7 +277,7 @@ extension AppModel {
     /// 1° passo dell'Avvio veloce: conta cosa verrà fatto (senza toccare nulla)
     /// e poi apre la finestra di conferma.
     func preparaAvvioVeloce() {
-        guard let base = folder else { addLog("Scegli prima una cartella."); return }
+        guard let base = folder else { addLog(T("Scegli prima una cartella.", "Choose a folder first.")); return }
         avvioCalcolo = true
         // leggo le impostazioni ora (sul main thread) e le passo al conteggio
         let audioExt: Set<String> = ["wav", "aif", "aiff", "flac", "m4a"]
@@ -342,12 +345,13 @@ extension AppModel {
     /// Tutte le fasi lavorano sulla STESSA cartella (la copia o gli originali),
     /// così il risultato è coerente: niente -48k / -NORM separati.
     func avvioVeloceEsegui() {
-        guard let orig = folder else { addLog("Scegli prima una cartella."); return }
+        guard let orig = folder else { addLog(T("Scegli prima una cartella.", "Choose a folder first.")); return }
         avvioAnteprima = false
         log = []; fails = []
         avvioAnnullato = false
         avvioInCorso = true
-        addLog("— Avvio veloce: Suono → Ordine → Salute —")
+        addLog(T("— Avvio veloce: Salute → Pulizia → Suono → Rinomina → Tag —",
+                 "— Quick run: Health → Cleanup → Sound → Rename → Tags —"))
 
         // le fasi girano "sul posto"; i valori del preset vengono ripristinati alla fine
         let salvaNorm = inplace, salvaRs = resampleInplace
@@ -358,9 +362,9 @@ extension AppModel {
             self.resampleInplace = salvaRs
             self.avvioInCorso = false
             if self.avvioAnnullato {
-                self.addLog("Avvio veloce interrotto.")
+                self.addLog(self.T("Avvio veloce interrotto.", "Quick run stopped."))
             } else {
-                self.addLog("Avvio veloce completato. Cartella: \(self.folder?.lastPathComponent ?? "")")
+                self.addLog(self.T("Avvio veloce completato. Cartella: ", "Quick run complete. Folder: ") + (self.folder?.lastPathComponent ?? ""))
             }
         }
 
@@ -369,11 +373,16 @@ extension AppModel {
             if self.avvioAnnullato { fine(); return }
             self.inplace = true
             self.resampleInplace = true
-            self.eseguiFaseSuono { [weak self] in
+            // (1.2) l'ordine consigliato nella guida: Salute → Pulizia → Ricampiona e converti
+            // → Normalizza → Rinomina → Tag
+            self.eseguiFaseSalute { [weak self] in
                 guard let self, !self.avvioAnnullato else { fine(); return }
-                self.eseguiFaseOrdine { [weak self] in
+                self.eseguiPulizia { [weak self] in
                     guard let self, !self.avvioAnnullato else { fine(); return }
-                    self.eseguiFaseSalute { fine() }
+                    self.eseguiFaseSuono { [weak self] in
+                        guard let self, !self.avvioAnnullato else { fine(); return }
+                        self.eseguiRinominaTag { fine() }
+                    }
                 }
             }
         }
@@ -382,7 +391,7 @@ extension AppModel {
 
         // copia della cartella accanto all'originale, poi tutto lavora sulla copia
         let dest = nomeCopia(per: orig)
-        addLog("Copio la cartella in “\(dest.lastPathComponent)”…")
+        addLog(T("Copio la cartella in “\(dest.lastPathComponent)”…", "Copying the folder to “\(dest.lastPathComponent)”…"))
         opAttiva = .avvio
         running = true; finished = false; progress = 0
         DispatchQueue.global(qos: .userInitiated).async {
@@ -393,12 +402,12 @@ extension AppModel {
                 guard let self else { return }
                 self.running = false
                 if let e = errore {
-                    self.addLog("Errore nella copia: \(e)")
+                    self.addLog(self.T("Errore nella copia: ", "Copy error: ") + "\(e)")
                     self.avvioAnnullato = true
                     fine()
                 } else {
                     self.folder = dest
-                    self.addLog("Copia pronta. Gli originali restano intatti.")
+                    self.addLog(self.T("Copia pronta. Gli originali restano intatti.", "Copy ready. The originals stay untouched."))
                     parti()
                 }
             }
@@ -420,19 +429,20 @@ extension AppModel {
         }
     }
 
-    private func eseguiFaseOrdine(done: @escaping () -> Void) {
+    private func eseguiPulizia(done: @escaping () -> Void) {
         startCleanup(dryRun: false)
+        attendiFine(done)
+    }
+
+    private func eseguiRinominaTag(done: @escaping () -> Void) {
+        startRename(dryRun: false)
         attendiFine { [weak self] in
             guard let self, !self.avvioAnnullato else { done(); return }
-            self.startRename(dryRun: false)
-            self.attendiFine { [weak self] in
-                guard let self, !self.avvioAnnullato else { done(); return }
-                // Tag (1.1): solo se spuntati nel preset e c'è Python con mutagen
-                if !self.tagOps().isEmpty && self.tagsEngine() != nil {
-                    self.startTags(dryRun: false)
-                    self.attendiFine(done)
-                } else { done() }
-            }
+            // Tag (1.1): solo se spuntati nel preset e c'è Python con mutagen
+            if !self.tagOps().isEmpty && self.tagsEngine() != nil {
+                self.startTags(dryRun: false)
+                self.attendiFine(done)
+            } else { done() }
         }
     }
 

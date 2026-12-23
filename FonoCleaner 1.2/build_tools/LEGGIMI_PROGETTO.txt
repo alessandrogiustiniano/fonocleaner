@@ -29,8 +29,10 @@ build_tools/
    LEGGIMI_PROGETTO.txt   → questo file
 
 Guide e risorse/
-   README.html            → guida per chi usa l'app (IT/EN), va nel dmg
-   GUIDA_AUDIO.html       → "Capire l'audio": LUFS, true peak, crest factor (IT/EN)
+   INSTALLA.html          → cosa fare prima di aprire l'app (IT/EN): va nel dmg
+                            come "Install EN-ITA.html"
+   (README.html e GUIDA_AUDIO.html stanno in Progetto Xcode/FonoCleaner/Resources:
+    sono dentro l'app, icone in basso a sinistra)
    GUIDA_INSTALLER.html   → come creare il dmg (per chi compila)
    icona.png, icona.svg   → icona
 

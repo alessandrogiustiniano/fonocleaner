@@ -22,6 +22,9 @@ final class AppModel: ObservableObject {
         return (lang == .en ? d?.en : d?.it) ?? d?.it ?? key
     }
 
+    /// (1.2) Testo breve nelle due lingue, per i messaggi del registro.
+    func T(_ it: String, _ en: String) -> String { lang == .en ? en : it }
+
     // (1.2) Messaggi di errore dei motori nella lingua dell'app. I motori scrivono
     // un codice (PIENO_NORM, PIENO_16, INCOMPLETO) o un testo italiano fisso.
     func testoErrore(_ riga: String) -> String {
@@ -143,17 +146,18 @@ final class AppModel: ObservableObject {
     @Published var envReady: Bool = false          // ffmpeg pronto (normalizza)
     @Published var resampleReady: Bool = false     // sox + mutagen pronti (ricampiona)
     @Published var bootstrapRunning: Bool = false
-    @Published var bootstrapStatus: String = "Non ancora verificato."
+    @Published var bootstrapStatus: String = ""
 
     // --- cartella scelta ---
     @Published var folder: URL? = nil {
-        didSet { if folder != oldValue { ctrl = nil } }   // risultati del Controllo non più validi
+        didSet { if folder != oldValue { ctrl = nil; esito = nil } }   // risultati del Controllo non più validi
     }
 
     // --- parametri Converti (ex Ricampiona) ---
     @Published var convFormato: String = "same"    // same | flac | aiff | wav | alac
     @Published var convBits: Int = 0               // 0 = uguale, 24, 16
     @Published var convFlacLivello: Int = 5        // compressione FLAC 0…8 (5 = equilibrio)
+    @Published var flacLivello: Int = 8            // (1.2) FLAC di Normalizza e Salute: 8 = più piccoli, 5 = più veloce
     @Published var resampleTarget: Int = 48000     // 0 = uguale, 48000, 44100
     @Published var resampleInplace: Bool = false
     @Published var resampleJobs: Double = 3         // consigliato 3 (I/O pesante)
@@ -174,6 +178,18 @@ final class AppModel: ObservableObject {
 
     // numero di core "attivi" del Mac, per consigliare i processi paralleli
     let coreCount: Int = ProcessInfo.processInfo.activeProcessorCount
+    /// (1.2) processi consigliati: circa metà dei core, tra 2 e 8
+    var jobsConsigliati: Int { max(2, min(8, coreCount / 2)) }
+    /// (1.2) proporzione dei caratteri rispetto alla finestra (come in Teca)
+    // (1.2) come in Teca: solo i riquadri della home seguono la finestra (Tema.kHome)
+    /// (1.2) tastiera nelle sezioni: elemento evidenziato, ed elenco di quelli raggiungibili
+    @Published var fuoco: String? = nil
+    var vociTasti: [VoceTasto] = []
+    /// lo stesso per la finestra delle Opzioni ("primo" = il primo che c'è)
+    @Published var fuocoOpz: String? = nil
+    var vociOpz: [VoceTasto] = []
+    @Published var scala: Double = 1 { didSet { Tema.kHome = CGFloat(scala) } }
+    var homeCols = 2                 // (1.2) riquadri per riga nella home (due, come chiesto), per le frecce
 
     init() {
         // default sensato: ~metà dei core (la normalizzazione è I/O + CPU),
@@ -208,6 +224,9 @@ final class AppModel: ObservableObject {
     @Published var etaText: String = ""
     private var startTime: Date? = nil
     private var stima = StimaTempo()
+    // (1.2) tempo rimanente della fase in corso del controllo di Salute
+    var ctrlStima = StimaTempo()
+    var ctrlStimaFase = ""
 
     // --- pausa / stop (via file-segnale nella cartella di controllo) ---
     @Published var paused: Bool = false
@@ -262,6 +281,18 @@ final class AppModel: ObservableObject {
     @Published var cRiparati: Int = 0
     @Published var cQuar: Int = 0
 
+    /// (1.2) dove sono finiti i brani dell'ultima operazione di Suono o dell'Avvio veloce
+    struct Esito { let url: URL; let testo: String; let schermata: Schermata }
+    @Published var esito: Esito? = nil
+
+    /// Solo se la cartella è stata creata davvero.
+    func segnaEsito(_ url: URL?, _ testo: String, _ dove: Schermata) {
+        guard let u = url, FileManager.default.fileExists(atPath: u.path) else { esito = nil; return }
+        esito = Esito(url: u, testo: testo, schermata: dove)
+    }
+    /// L'esito vale solo nella scheda da cui è partito il lavoro
+    var esitoQui: Esito? { esito?.schermata == schermata ? esito : nil }
+
     var outputFolderURL: URL? {
         guard let f = folder else { return nil }
         return URL(fileURLWithPath: f.path + "-NORM")
@@ -275,11 +306,11 @@ final class AppModel: ObservableObject {
     // MARK: - Bootstrap ambiente (Homebrew + ffmpeg)
     func checkEnvironment() {
         guard let script = ScriptRunner.bundledScript("bootstrap") else {
-            bootstrapStatus = "Script bootstrap non trovato nel bundle."
+            bootstrapStatus = T("Script bootstrap non trovato nel bundle.", "Bootstrap script not found in the bundle.")
             return
         }
         bootstrapRunning = true
-        bootstrapStatus = "Verifica in corso..."
+        bootstrapStatus = T("Verifica in corso…", "Checking…")
         bootRunner.run(script: script, args: [], onLine: { [weak self] line in
             guard let self else { return }
             if line.hasPrefix("STATUS ") {
@@ -293,11 +324,11 @@ final class AppModel: ObservableObject {
             } else if line.hasPrefix("PY ") {
                 self.pyPath = String(line.dropFirst(3))
             } else if line == "NEED_NET" {
-                self.bootstrapStatus = "Serve una connessione a internet per installare i componenti."
+                self.bootstrapStatus = self.traduciMotore("Serve una connessione a internet per installare i componenti.")
             } else if line == "OK" {
                 self.envReady = !self.ffmpegPath.isEmpty && !self.ffprobePath.isEmpty
                 self.resampleReady = !self.soxPath.isEmpty && !self.pyPath.isEmpty
-                self.bootstrapStatus = "Pronto."
+                self.bootstrapStatus = self.T("Pronto.", "Ready.")
             } else if line.hasPrefix("ERR ") {
                 self.bootstrapStatus = self.traduciMotore(String(line.dropFirst(4)))
             }
@@ -331,7 +362,7 @@ final class AppModel: ObservableObject {
     func start(dryRun: Bool) {
         guard let f = folder, let script = ScriptRunner.bundledScript("engine") else { return }
         guard envReady, !ffmpegPath.isEmpty else {
-            addLog("Ambiente non pronto: verifica ffmpeg.")
+            addLog(T("Ambiente non pronto: verifica ffmpeg.", "Environment not ready: check ffmpeg."))
             return
         }
         running = true
@@ -346,7 +377,8 @@ final class AppModel: ObservableObject {
         stima = StimaTempo()
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
         opAttiva = .normalizza
-        addLog(dryRun ? "— Anteprima (dry-run) —" : "— Normalizzazione —")
+        esito = nil
+        addLog(dryRun ? T("— Anteprima (dry-run) —", "— Preview (dry run) —") : T("— Normalizzazione —", "— Normalize —"))
 
         // cartella di controllo per pausa/stop (pulita a ogni avvio)
         let ctrl = FileManager.default.temporaryDirectory
@@ -364,6 +396,7 @@ final class AppModel: ObservableObject {
                     "--control", ctrl.path,
                     "--inplace", inplace ? "1" : "0",
                     "--salta-gia", normSaltaGia ? "1" : "0",
+                    "--flac", String(flacLivello),
                     "--ffmpeg", ffmpegPath,
                     "--ffprobe", ffprobePath]
         // python con mutagen: il motore lo usa per ricopiare tag e copertine
@@ -446,19 +479,21 @@ final class AppModel: ObservableObject {
             if let c = self.controlDir { try? FileManager.default.removeItem(at: c) }
             self.controlDir = nil
             if dryRun {
-                self.addLog("Anteprima completata.")
+                self.addLog(self.T("Anteprima completata.", "Preview complete."))
             } else {
-                let dove = self.inplace ? "originali sovrascritti in \(f.lastPathComponent)"
-                                        : "Output in \(f.lastPathComponent)-NORM"
-                self.addLog("Completato. \(self.doneOK) elaborati, \(self.doneFAIL) falliti. \(dove)")
+                if !self.inplace { self.segnaEsito(URL(fileURLWithPath: f.path + "-NORM"), "folder.openNorm", .suono) }
+                let dove = self.inplace ? self.T("originali sovrascritti in \(f.lastPathComponent)", "originals overwritten in \(f.lastPathComponent)")
+                                        : self.T("Output in \(f.lastPathComponent)-NORM", "Output in \(f.lastPathComponent)-NORM")
+                self.addLog(self.T("Completato. \(self.doneOK) elaborati, \(self.doneFAIL) falliti. \(dove)",
+                                   "Done. \(self.doneOK) processed, \(self.doneFAIL) failed. \(dove)"))
                 var dett: [String] = []
-                if self.cAlzati > 0    { dett.append("\(self.cAlzati) alzati") }
-                if self.cAbbassati > 0 { dett.append("\(self.cAbbassati) abbassati") }
-                if self.cCopiati > 0   { dett.append("\(self.cCopiati) invariati") }
-                if self.cLr > 0        { dett.append("\(self.cLr) solo L/R") }
-                if self.cSaltati > 0   { dett.append("\(self.cSaltati) saltati (già fatti)") }
+                if self.cAlzati > 0    { dett.append(self.T("\(self.cAlzati) alzati", "\(self.cAlzati) raised")) }
+                if self.cAbbassati > 0 { dett.append(self.T("\(self.cAbbassati) abbassati", "\(self.cAbbassati) lowered")) }
+                if self.cCopiati > 0   { dett.append(self.T("\(self.cCopiati) invariati", "\(self.cCopiati) unchanged")) }
+                if self.cLr > 0        { dett.append(self.T("\(self.cLr) solo L/R", "\(self.cLr) L/R only")) }
+                if self.cSaltati > 0   { dett.append(self.T("\(self.cSaltati) saltati (già fatti)", "\(self.cSaltati) skipped (already done)")) }
                 if self.cGia > 0       { dett.append("\(self.cGia) \(self.L("cnt.gia"))") }
-                if !dett.isEmpty { self.addLog("Dettaglio: " + dett.joined(separator: ", ")) }
+                if !dett.isEmpty { self.addLog(self.T("Dettaglio: ", "Details: ") + dett.joined(separator: ", ")) }
             }
         })
     }
@@ -486,11 +521,11 @@ final class AppModel: ObservableObject {
     func startResample(dryRun: Bool) {
         guard let f = folder,
               let script = ScriptRunner.bundledResource("convert", ext: "py") else {
-            addLog("Script Converti non trovato.")
+            addLog(T("Script Converti non trovato.", "Convert script not found."))
             return
         }
         guard resampleReady, envReady, !soxPath.isEmpty, !pyPath.isEmpty else {
-            addLog("Ambiente non pronto: servono ffmpeg, sox e mutagen.")
+            addLog(T("Ambiente non pronto: servono ffmpeg, sox e mutagen.", "Environment not ready: ffmpeg, sox and mutagen are needed."))
             return
         }
         // niente da cambiare: non parto (l'Avvio veloce passa alla fase dopo)
@@ -510,6 +545,7 @@ final class AppModel: ObservableObject {
         stima = StimaTempo()
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
         opAttiva = .ricampiona
+        esito = nil
         addLog(dryRun ? "— \(L("cv.anteprima")) —" : "— \(L("rs.resample")) → \(convSuffisso) —")
 
         let ctrl = FileManager.default.temporaryDirectory
@@ -597,6 +633,9 @@ final class AppModel: ObservableObject {
             if dryRun {
                 self.addLog(self.L("cv.anteprima.ok") + " \(self.cAlzati)")
             } else {
+                if !self.resampleInplace {
+                    self.segnaEsito(URL(fileURLWithPath: f.path + "-" + self.convSuffisso), "folder.openConv", .suono)
+                }
                 let dove = self.resampleInplace ? "\(self.L("cv.dove.orig")) \(f.lastPathComponent)"
                                                 : "\(self.L("cv.dove.out")) \(f.lastPathComponent)-\(self.convSuffisso)"
                 self.addLog("\(self.L("cv.fatto")) \(self.cAlzati) · \(self.L("log.errors")): \(self.doneFAIL). \(dove)")
@@ -633,12 +672,12 @@ final class AppModel: ObservableObject {
     // MARK: - Rinomina
     func startRename(dryRun: Bool, onlyOps: [String]? = nil) {
         guard let f = folder, let eng = renameEngine() else {
-            addLog("Script di rinomina non trovato.")
+            addLog(T("Script di rinomina non trovato.", "Rename script not found."))
             return
         }
         let ops = onlyOps ?? renameOps()
         guard !ops.isEmpty else {
-            addLog("Nessuna operazione selezionata.")
+            addLog(T("Nessuna operazione selezionata.", "No operation selected."))
             return
         }
         running = true
@@ -652,7 +691,7 @@ final class AppModel: ObservableObject {
         startTime = Date()
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
         opAttiva = .rinomina
-        addLog(dryRun ? "— Anteprima rinomina —" : "— Rinomina —")
+        addLog(dryRun ? T("— Anteprima rinomina —", "— Rename preview —") : T("— Rinomina —", "— Rename —"))
 
         var args = ["--dir", f.path, "--ops", ops.joined(separator: " ")]
         if dryRun { args.append("--dry-run") }
@@ -674,7 +713,7 @@ final class AppModel: ObservableObject {
             } else if line.hasPrefix("REPORT ") {
                 self.addLog(String(line.dropFirst(7)))
             } else if line.hasPrefix("SKIP ") {
-                self.addLog("saltato: " + String(line.dropFirst(5)))
+                self.addLog(self.T("saltato: ", "skipped: ") + String(line.dropFirst(5)))
             } else if line.hasPrefix("FAIL ") {
                 let msg = String(line.dropFirst(5))
                 self.fails.append(msg)
@@ -698,9 +737,9 @@ final class AppModel: ObservableObject {
             self.progress = 1
             self.etaText = ""
             if dryRun {
-                self.addLog("Anteprima completata. \(self.cAlzati) rinomine previste.")
+                self.addLog(self.T("Anteprima completata. \(self.cAlzati) rinomine previste.", "Preview complete. \(self.cAlzati) renames planned."))
             } else {
-                self.addLog("Completato. \(self.doneOK) rinominati, \(self.doneFAIL) falliti.")
+                self.addLog(self.T("Completato. \(self.doneOK) rinominati, \(self.doneFAIL) falliti.", "Done. \(self.doneOK) renamed, \(self.doneFAIL) failed."))
             }
         })
     }
@@ -814,7 +853,7 @@ final class AppModel: ObservableObject {
 
     func startCleanup(dryRun: Bool) {
         guard let f = folder, let eng = cleanupEngine() else {
-            addLog("Script di pulizia non trovato.")
+            addLog(T("Script di pulizia non trovato.", "Cleanup script not found."))
             return
         }
         var tipi: [String] = []
@@ -822,7 +861,7 @@ final class AppModel: ObservableObject {
         if pulDsStore       { tipi.append("dsstore") }
         if pulNonAudio      { tipi.append("nonaudio") }
         if pulCustom        { tipi.append("custom") }
-        guard !tipi.isEmpty else { addLog("Nessun tipo selezionato."); return }
+        guard !tipi.isEmpty else { addLog(T("Nessun tipo selezionato.", "No type selected.")); return }
 
         running = true
         isDryRun = dryRun
@@ -834,9 +873,9 @@ final class AppModel: ObservableObject {
         pulBloccate = []
         etaText = ""
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
-        let modo = pulCancella ? "cancellazione" : "quarantena"
+        let modo = pulCancella ? T("cancellazione", "delete") : T("quarantena", "quarantine")
         opAttiva = .pulizia
-        addLog(dryRun ? "— Anteprima pulizia —" : "— Pulizia (\(modo)) —")
+        addLog(dryRun ? T("— Anteprima pulizia —", "— Cleanup preview —") : T("— Pulizia (\(modo)) —", "— Cleanup (\(modo)) —"))
 
         var args = ["--dir", f.path,
                     "--mode", pulCancella ? "cancella" : "quarantena",
@@ -851,7 +890,7 @@ final class AppModel: ObservableObject {
             } else if line.hasPrefix("BLOCK ") {
                 let e = String(line.dropFirst(6))
                 self.pulBloccate.append(e)
-                self.addLog("estensione audio bloccata: ." + e)
+                self.addLog(self.T("estensione audio bloccata: .", "audio extension blocked: .") + e)
             } else if line.hasPrefix("HIT ") {
                 // "HIT <tipo> <percorso>"
                 let resto = String(line.dropFirst(4))
@@ -883,13 +922,13 @@ final class AppModel: ObservableObject {
             self.finished = true
             self.progress = 1
             if dryRun {
-                self.addLog("Anteprima completata. \(self.totalCount) file interessati.")
+                self.addLog(self.T("Anteprima completata. \(self.totalCount) file interessati.", "Preview complete. \(self.totalCount) files affected."))
             } else {
-                let verbo = self.pulCancella ? "cancellati" : "spostati in quarantena"
-                self.addLog("Completato. \(self.doneOK) file \(verbo), \(self.doneFAIL) falliti.")
+                let verbo = self.pulCancella ? self.T("cancellati", "deleted") : self.T("spostati in quarantena", "moved to quarantine")
+                self.addLog(self.T("Completato. \(self.doneOK) file \(verbo), \(self.doneFAIL) falliti.", "Done. \(self.doneOK) files \(verbo), \(self.doneFAIL) failed."))
             }
             if !self.pulBloccate.isEmpty {
-                self.addLog("Protette (non toccate): " + self.pulBloccate.map { "." + $0 }.joined(separator: " "))
+                self.addLog(self.T("Protette (non toccate): ", "Protected (not touched): ") + self.pulBloccate.map { "." + $0 }.joined(separator: " "))
             }
         })
     }
@@ -903,14 +942,14 @@ final class AppModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             self?.engineRunner.cancel()
         }
-        addLog("Interruzione in corso… (i file già iniziati vengono completati)")
+        addLog(T("Interruzione in corso… (i file già iniziati vengono completati)", "Stopping… (files already started are completed)"))
     }
 
     // stop diretto per rinomina e pulizia (non usano la control dir):
     // termina il processo. Le operazioni già completate restano fatte.
     func stopNow() {
         engineRunner.cancel()
-        addLog("Interrotto dall'utente.")
+        addLog(T("Interrotto dall'utente.", "Stopped by the user."))
     }
 
     func togglePause() {
@@ -920,20 +959,19 @@ final class AppModel: ObservableObject {
             try? FileManager.default.removeItem(atPath: pausePath)
             paused = false
             stima.pausa(false)
-            addLog("Ripreso.")
+            addLog(T("Ripreso.", "Resumed."))
         } else {
             FileManager.default.createFile(atPath: pausePath, contents: nil)
             paused = true
             stima.pausa(true)
-            addLog("In pausa.")
+            addLog(T("In pausa.", "Paused."))
         }
     }
 
     func openOutputInFinder() {
-        // in modalità sovrascrivi apro la cartella originale; altrimenti la -NORM
-        let target: URL? = inplace ? folder : outputFolderURL
-        guard let t = target, FileManager.default.fileExists(atPath: t.path) else {
-            addLog(inplace ? "Cartella non trovata." : "La cartella -NORM non esiste ancora.")
+        // (1.2) i brani appena creati, se sono in una cartella a parte; altrimenti la cartella scelta
+        guard let t = esitoQui?.url ?? folder, FileManager.default.fileExists(atPath: t.path) else {
+            addLog(T("Cartella non trovata.", "Folder not found."))
             return
         }
         NSWorkspace.shared.open(t)
@@ -942,11 +980,11 @@ final class AppModel: ObservableObject {
     // MARK: - Strumenti
     func runQuarantine() {
         guard let f = folder, let script = ScriptRunner.bundledScript("tools") else { return }
-        addLog("Quarantena file ._ ...")
+        addLog(T("Quarantena file ._ …", "Quarantining ._ files…"))
         var moved = 0
         toolRunner.run(script: script, args: ["quarantine", f.path], onLine: { [weak self] line in
             if line.hasPrefix("MOVED ") { moved += 1 }
-            if line.hasPrefix("QDONE ") { self?.addLog("Quarantena: \(moved) file spostati.") }
+            if line.hasPrefix("QDONE ") { if let s = self { s.addLog(s.T("Quarantena: \(moved) file spostati.", "Quarantine: \(moved) files moved.")) } }
         }, onEnd: { _ in })
     }
 
@@ -956,7 +994,7 @@ final class AppModel: ObservableObject {
         toolRunner.run(script: script, args: ["nonaudio", f.path, formati], onLine: { [weak self] line in
             if line.hasPrefix("NONAUDIO ") { self?.nonAudio.append(String(line.dropFirst(9))) }
         }, onEnd: { [weak self] _ in
-            self?.addLog("File non-audio trovati: \(self?.nonAudio.count ?? 0)")
+            if let s = self { s.addLog(s.T("File non-audio trovati: \(s.nonAudio.count)", "Non-audio files found: \(s.nonAudio.count)")) }
         })
     }
 
@@ -970,20 +1008,22 @@ final class AppModel: ObservableObject {
             if line.hasPrefix("NORM ") { norm = Int(line.dropFirst(5)) ?? 0 }
             if line.hasPrefix("MISSING ") { missing.append(String(line.dropFirst(8))) }
         }, onEnd: { [weak self] _ in
+            guard let s = self else { return }
             if orig == norm {
-                self?.verifyResult = "✓ Conteggi uguali: \(orig) file. Tutto a posto."
+                s.verifyResult = s.T("✓ Conteggi uguali: \(orig) file. Tutto a posto.", "✓ Same count: \(orig) files. All good.")
             } else {
-                self?.verifyResult = "⚠︎ Originale: \(orig), NORM: \(norm). Mancano \(missing.count) file."
-                for m in missing.prefix(50) { self?.addLog("mancante: " + m) }
+                s.verifyResult = s.T("⚠︎ Originali: \(orig), normalizzati: \(norm). Mancano \(missing.count) file.",
+                                     "⚠︎ Originals: \(orig), normalized: \(norm). \(missing.count) files missing.")
+                for m in missing.prefix(50) { s.addLog(s.T("mancante: ", "missing: ") + m) }
             }
         })
     }
 
     func deleteSource(confirmed: Bool) {
         guard confirmed, let f = folder, let script = ScriptRunner.bundledScript("tools") else { return }
-        addLog("Cancellazione cartella originale...")
+        addLog(T("Cancellazione cartella originale…", "Deleting the original folder…"))
         toolRunner.run(script: script, args: ["delsrc", f.path], onLine: { [weak self] line in
-            if line.hasPrefix("DELETED ") { self?.addLog("Cartella originale eliminata.") }
+            if line.hasPrefix("DELETED "), let s = self { s.addLog(s.T("Cartella originale eliminata.", "Original folder deleted.")) }
             if line.hasPrefix("ERR "), let s = self { s.addLog(s.testoErrore(line)) }
         }, onEnd: { _ in })
     }
@@ -1009,8 +1049,11 @@ final class AppModel: ObservableObject {
 
     // (1.2) tempo rimanente anche per le operazioni di Salute (Model+Controllo.swift)
     func stimaAzzera() { stima = StimaTempo() }
+    func ctrlEta() -> String { testoETA(ctrlStima.secondi()) }
     func stimaParti() { stima.parti() }
-    func stimaPasso(_ fatti: Int, _ totali: Int) { stima.passo(fatti: fatti, totali: totali, categoria: nil) }
+    func stimaPasso(_ fatti: Int, _ totali: Int, quota: Double? = nil) {
+        stima.passo(fatti: fatti, totali: totali, categoria: nil, quota: quota)
+    }
 }
 
 /// Stima del tempo rimanente (1.1, rifatta; uguale a StimaTempo di Windows).
@@ -1035,6 +1078,8 @@ struct StimaTempo {
     private var pausaTot: Double = 0
     private var pausaDa: Double? = nil
     private var scadenza: Double? = nil
+    // (1.2) inizio del lavoro vero, quando il motore dice quanta parte ne ha fatta
+    private var quotaDa: (tempo: Double, quota: Double)? = nil
 
     mutating func parti() {
         if !partito { partito = true; inizio = StimaTempo.ora() }
@@ -1058,7 +1103,27 @@ struct StimaTempo {
         return now - inizio - p
     }
 
-    mutating func passo(fatti n: Int, totali t: Int, categoria: String?) {
+    /// quota = parte di lavoro già fatta (0–1) secondo il motore: tiene conto di quanto pesa
+    /// ogni file, quindi è più precisa del conto dei file. Il motore la scrive come "w0.25".
+    static func quota(_ parti: [Substring]) -> Double? {
+        guard let u = parti.last, u.hasPrefix("w") else { return nil }
+        return Double(u.dropFirst())
+    }
+
+    mutating func passo(fatti n: Int, totali t: Int, categoria: String?, quota: Double? = nil) {
+        if let q = quota {
+            ultimoN = n
+            let att = attivo()
+            guard let da = quotaDa else {
+                quotaDa = (att, q); scadenza = nil      // il ritmo si misura da qui
+                return
+            }
+            guard q < 1 else { scadenza = nil; return }
+            guard q > da.quota, att - da.tempo >= 10 else { return }
+            let nuova = StimaTempo.ora() + (att - da.tempo) * (1 - q) / (q - da.quota)
+            if let s = scadenza { scadenza = s + 0.1 * (nuova - s) } else { scadenza = nuova }
+            return
+        }
         let d = n - ultimoN
         guard d > 0 else { return }
         ultimoN = n

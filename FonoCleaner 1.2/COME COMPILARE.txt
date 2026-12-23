@@ -4,7 +4,9 @@ FONOCLEANER 1.2 — progetto Mac (da compilare in Xcode)
 CONTENUTO
   Progetto Xcode/      il progetto da aprire e compilare
   build_tools/         lo script per creare il .dmg da distribuire
-  Guide e risorse/     guide HTML (audio, README) e icona
+  Guide e risorse/     icona (sorgente SVG), INSTALLA.html (va nel dmg)
+                       e guida per compilare; le guide d'uso sono in
+                       Resources, dentro l'app
 
 PER OTTENERE L'APP
   1. Apri  "Progetto Xcode/FonoCleaner.xcodeproj"  con Xcode.

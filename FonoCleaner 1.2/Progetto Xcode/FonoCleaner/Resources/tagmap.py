@@ -304,6 +304,10 @@ def copia(src, dst):
         vuoto = not (s.tags and len(s.tags.keys())) and not s.pictures
     else:
         vuoto = not s.tags or not len(s.tags.keys())
+    if vuoto and fs == "id3":
+        nascosti = _id3_nascosto(src)
+        if nascosti:
+            s.tags, vuoto = nascosti, False
     if vuoto:
         return True
     if fs == fd:
@@ -353,9 +357,38 @@ def _chunk(percorso):
             fh.seek(pos)
             h = fh.read(8)
             n = struct.unpack(le + "I", h[4:8])[0]
+            # ultimo blocco più lungo del file: tengo quello che c'è davvero
+            n = min(n, fine - pos - 8)
             out.append((h[:4], pos + 8, n))
-            pos += 8 + n + (n & 1)
+            pos += 8 + n
+            if n & 1:
+                # dopo un blocco di lunghezza dispari ci vuole un byte vuoto. Alcuni programmi
+                # lo dimenticano: se il blocco dopo comincia subito, riparto da lì
+                fh.seek(pos)
+                dopo = fh.read(5)
+                if not (_nome_chunk(dopo[:4]) and not _nome_chunk(dopo[1:5])):
+                    pos += 1
         return out, le, testa
+
+
+def _nome_chunk(b):
+    """Vero se b può essere il nome di un blocco: 4 caratteri stampabili, il primo non vuoto."""
+    return len(b) == 4 and b[0] > 32 and all(32 <= x < 127 for x in b)
+
+
+def _id3_nascosto(percorso):
+    """I tag ID3 di un WAV/AIFF scritto male, che mutagen non trova. None se non ce ne sono."""
+    import io
+    cs, _le, _t = _chunk(percorso)
+    for cid, off, n in cs or []:
+        if cid.lower() == b"id3 " and n > 10:
+            with open(percorso, "rb") as fh:
+                fh.seek(off)
+                try:
+                    return ID3(io.BytesIO(fh.read(n)))
+                except Exception:
+                    return None
+    return None
 
 
 def _scala(x, r, massimo=0xFFFFFFFF):
@@ -469,6 +502,28 @@ def copia_chunk(src, dst, rapporto=None, nuova_freq=0):
     finally:
         if _os.path.exists(tmp):
             _os.remove(tmp)
+
+
+def copia_flac_esatta(src, dst):
+    """(1.2) FLAC → FLAC: tag (stessi nomi, ordine e valori), copertine e blocchi
+    APPLICATION/CUESHEET in un solo salvataggio. Se dst ha già spazio libero
+    (padding), mutagen riscrive solo l'intestazione e non tutto il file."""
+    from mutagen.flac import FLAC
+    s, d = FLAC(src), FLAC(dst)
+    if d.tags is None:
+        d.add_tags()
+    else:
+        d.tags.clear()
+    if s.tags:
+        d.tags.extend(list(s.tags))
+    d.clear_pictures()
+    for p in s.pictures:
+        d.add_picture(p)
+    extra = [b for b in s.metadata_blocks if b.code in (2, 5)]
+    d.metadata_blocks = [b for b in d.metadata_blocks if b.code not in (2, 5)]
+    i = next((k for k, b in enumerate(d.metadata_blocks) if b.code == 1), len(d.metadata_blocks))
+    d.metadata_blocks[i:i] = extra
+    d.save()
 
 
 def copia_blocchi_flac(src, dst):

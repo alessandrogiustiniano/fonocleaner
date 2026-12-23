@@ -1,7 +1,7 @@
 FONOCLEANER 1.2 - VERSIONE WINDOWS (sorgente da compilare)
 =======================================================
 
-Stessa app della 1.2 per Mac: home con Suono / Ordine / Salute /
+Stessa app della 1.2 per Mac: home con Salute / Ordine / Suono /
 Avvio veloce, preset, finestra di conferma, tastiera, IT/EN,
 tema scuro e chiaro.
 
@@ -18,7 +18,9 @@ PER CREARE FonoCleaner.exe
    Installa da solo PyInstaller e mutagen e crea l'app.
 
 3. A fine processo l'app e' in:  dist\FonoCleaner.exe
-   Da distribuire: FonoCleaner.exe + "Readme EN-ITA.html" + "Guide EN-ITA.html"
+   Da distribuire: FonoCleaner.exe + "Install EN-ITA.html"
+   (cosa fare prima di aprirla; le guide d'uso sono dentro l'exe:
+   icone in basso a sinistra)
    (per esempio in uno zip nelle Releases di GitHub).
    A chi la usa non serve Python: i motori sono dentro l'exe.
 

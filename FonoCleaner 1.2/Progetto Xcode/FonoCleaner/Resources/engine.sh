@@ -55,6 +55,7 @@ PYTHON=""                         # python con mutagen: ricopia tag e copertine
 COPYTAGS="$(cd "$(dirname "$0")" && pwd)/copytags.py"
 NORMTAG="$(cd "$(dirname "$0")" && pwd)/normtag.py"
 SALTA_GIA=0                        # 1 = salta i brani già normalizzati con lo stesso target
+FLAC_LIV=8                         # (1.2) compressione FLAC: 8 = file più piccoli, 5 = più veloce
 DRY_RUN=0
 DIR=""
 # -----------------------------------------------------------------------------
@@ -75,6 +76,7 @@ while [ $# -gt 0 ]; do
     --ffprobe) FFPROBE="$2"; shift 2 ;;
     --python) PYTHON="$2"; shift 2 ;;
     --salta-gia) SALTA_GIA="$2"; shift 2 ;;
+    --flac) FLAC_LIV="$2"; shift 2 ;;       # (1.2) compressione FLAC: 8 (default) o 5
     *) shift ;;
   esac
 done
@@ -260,7 +262,7 @@ process_one() {
       # ed è un'impostazione di codifica che il file non memorizza — quindi non è
       # rileggibile dall'originale. Usiamo il livello standard di ffmpeg (default),
       # che non alterna nulla di percepibile. L'audio resta identico bit-per-bit.
-      encopts=(-c:a flac -compression_level 8) ;;   # massima compressione: file piccoli quanto possibile
+      encopts=(-c:a flac -compression_level "$FLAC_LIV") ;;   # 8 = file più piccoli, 5 = più veloce
     m4a)
       # il contenitore .m4a di default userebbe AAC (lossy): forzo ALAC.
       # (Se l'input fosse AAC, resta comunque ALAC: nessuna perdita aggiuntiva.)
@@ -356,7 +358,8 @@ process_one() {
   fi
 }
 export -f process_one
-export DIR OUTROOT TARGET_LUFS TP_CEILING LR_ON LR_SOGLIA FFMPEG FFPROBE INPLACE PYTHON COPYTAGS NORMTAG MARK SALTA_GIA
+[ "$FLAC_LIV" = "5" ] || FLAC_LIV=8
+export FLAC_LIV DIR OUTROOT TARGET_LUFS TP_CEILING LR_ON LR_SOGLIA FFMPEG FFPROBE INPLACE PYTHON COPYTAGS NORMTAG MARK SALTA_GIA
 
 # costruzione espressione find dai formati richiesti
 FIND_EXPR=()

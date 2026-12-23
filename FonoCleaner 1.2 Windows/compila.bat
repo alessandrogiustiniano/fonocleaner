@@ -46,6 +46,7 @@ REM  --paths engine + --hidden-import : i motori finiscono dentro l'exe
 REM  --collect-all mutagen : libreria per tag e copertine
 python -m PyInstaller --onefile --windowed --name FonoCleaner ^
   --icon icona.ico --add-data "icona.ico;." --add-data "logo.png;." --add-data "logo_125.png;." --add-data "logo_150.png;." --add-data "logo_200.png;." ^
+  --add-data "Readme EN-ITA.html;." --add-data "Guide EN-ITA.html;." ^
   --paths engine ^
   --hidden-import cleanup --hidden-import rename --hidden-import tags --hidden-import normalize ^
   --hidden-import convert --hidden-import scan --hidden-import tagmap --hidden-import normtag ^
@@ -64,7 +65,7 @@ if errorlevel 1 (
 echo.
 echo ============================================================
 echo  FATTO! L'app e' in:  dist\FonoCleaner.exe
-echo  Distribuiscila insieme ai due file Readme e Guide EN-ITA.html.
+echo  Distribuiscila insieme a "Install EN-ITA.html" (le guide sono nell'exe).
 echo  Al primo avvio scarica ffmpeg e sox (serve internet).
 echo ============================================================
 echo.

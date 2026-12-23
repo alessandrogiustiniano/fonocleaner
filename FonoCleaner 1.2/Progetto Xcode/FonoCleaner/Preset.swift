@@ -25,6 +25,7 @@ struct Preset: Codable, Identifiable, Equatable {
     var convBits: Int? = nil
     var normSaltaGia: Bool? = nil        // nil = true (default)
     var convFlacLivello: Int? = nil      // nil = 5 (default)
+    var flacLivello: Int? = nil          // (1.2) nil = 8 (default): FLAC di Normalizza e Salute
 
     // --- ORDINE · Rinomina ---
     var renSpeciali: Bool = true

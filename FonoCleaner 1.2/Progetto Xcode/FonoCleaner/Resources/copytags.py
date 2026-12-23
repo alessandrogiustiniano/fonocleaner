@@ -39,6 +39,13 @@ def copia(src, dst):
         d.save()
         return True
 
+    if not s.tags and src.lower().endswith((".wav", ".aif", ".aiff")):
+        # (1.2) WAV/AIFF scritto male: mutagen non trova i tag, tagmap sì
+        try:
+            import tagmap
+            s.tags = tagmap._id3_nascosto(src) or s.tags
+        except Exception:
+            pass
     if not s.tags:
         return True   # niente da copiare
 

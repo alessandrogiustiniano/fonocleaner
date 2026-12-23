@@ -11,22 +11,22 @@ Current version: **1.2** – see [what's new](CHANGELOG.md).
 
 **Sound**
 - **Normalize** – brings every track to the same perceived loudness (LUFS) without compression, with a true-peak ceiling. Tracks already normalized are skipped. Optional L/R balance fix.
-- **Resample and convert** – from 96/192 kHz down to 48 or 44.1 kHz with SoX at very high quality, and between WAV, AIFF, FLAC and ALAC. Tags and cover art are kept. It never converts upwards.
+- **Resample and convert** – from 96/192 kHz down to 48 or 44.1 kHz with SoX at very high quality, and between WAV, AIFF and FLAC. Tags and cover art are kept. It never converts upwards.
 
 **Order**
 - **Cleanup** – removes system junk (`.DS_Store`, `._` files, Thumbs.db…). Audio files are never touched.
 - **Rename** – tidy, consistent file and folder names. The log shows every name before and after.
-- **Tags** *(new in 1.1)* – keeps only the standard tags (title, artist, album, year, genre, track, comment, grouping, encoder, cover art…) and removes the rest; BPM, key, label and DJ data (Serato, Traktor, Mixed In Key cue points, beatgrids and energy) can be kept. It can also apply Title Case to title, artist and album with the same rules as Rename. The audio is never touched.
+- **Tags and metadata** – keeps only the standard tags (title, artist, album, year, genre, track, comment, grouping, encoder, cover art…) and removes the rest; BPM, key, label and DJ data (Serato, Traktor, Mixed In Key cue points, beatgrids and energy) can be kept. It can also apply Title Case to title, artist and album with the same rules as Rename. The audio is never touched.
 
 **Health**
-- **Check** – what needs fixing in your library. Files already checked and unchanged are not listened to again *(new in 1.1)*, so the next checks are much faster.
+- **Check** – what needs fixing in your library. Files already checked and unchanged are not re-analyzed, so the next checks are much faster.
 - **Duplicates and broken files** – finds them and can move them to a quarantine folder.
 - **Fake 24-bit** – finds 24-bit files that hold 16-bit audio and can bring them back to 16-bit, freeing space *(new in 1.2)*.
 - **Missing tags** – lists the folders with files that have no title, artist or album *(new in 1.2)*.
 
-**Quick start** runs everything with your preset. Presets can be saved, the app is in Italian and English, with a dark and a light theme.
+**Quick run** runs everything with your preset. Presets can be saved, the app is in Italian and English, with a dark and a light theme, and works with the keyboard too.
 
-**Your originals are safe:** Sound and Quick start work on a copy by default. Rename and Tags change the files in place; removing tags always asks first.
+**Your originals are safe:** Sound and Quick run work on a copy by default. Rename and Tags change the files in place; removing tags always asks first. FonoCleaner never deletes your original folder.
 
 ## Download
 
@@ -40,7 +40,8 @@ Get the latest version from **[Releases](../../releases)**.
 ### First launch
 - On first launch the app downloads its tools (ffmpeg, SoX, mutagen). An internet connection is needed once.
 - **Mac:** if Homebrew is not installed, the app installs it and macOS asks for your password (admin user). It can take 10–20 minutes. The password is not stored.
-- **Mac:** the app is not signed. The first time, open it with right-click → **Open**, or go to System Settings → Privacy & Security → **Open Anyway**.
+- **Mac:** the app is not signed. The first time, open it with right-click → **Open**, or go to System Settings → Privacy & Security → **Open Anyway**. If it still won't open, the installation page in the dmg has a Terminal command to copy.
+- The guides (how to use it, understanding audio) are inside the app: icons at the bottom left.
 - **Windows:** if SmartScreen appears, click **More info → Run anyway**.
 - **Antivirus:** a few engines may flag the app with generic or AI-based detections (common for apps built with PyInstaller or that download tools on first launch). These are false positives: the source code is public. See the VirusTotal links in [Releases](../../releases).
 
@@ -72,15 +73,15 @@ Provided as is, without warranty. Back up your files before changing the origina
 
 Versione attuale: **1.2** – [le novità](CHANGELOG.md).
 
-**Suono**: normalizzazione del loudness (LUFS) senza compressione, con tetto true peak; ricampionamento da 96/192 kHz a 48 o 44.1 kHz con SoX e conversione tra WAV, AIFF, FLAC e ALAC, tag e copertine compresi.
-**Ordine**: pulizia dei file di sistema inutili, rinomina ordinata e, novità della 1.1, **Tag**: tiene solo i tag standard e toglie il resto (si possono tenere BPM, tonalità, etichetta e i dati dei programmi DJ: Serato, Traktor, Mixed In Key), e mette le maiuscole a titolo, artista e album con le regole di Rinomina. L'audio non viene mai toccato.
-**Salute**: controllo della libreria, doppioni e file rotti; dalla 1.1 ricorda i file già controllati e riascolta solo quelli nuovi o cambiati; dalla 1.2 trova i falsi 24 bit e li riporta a 16 bit, e segnala le cartelle con tag mancanti.
-**Avvio veloce**: fa tutto col tuo preset. Italiano e inglese, tema scuro e chiaro.
+**Suono**: normalizzazione del loudness (LUFS) senza compressione, con tetto true peak; ricampionamento da 96/192 kHz a 48 o 44.1 kHz con SoX e conversione tra WAV, AIFF e FLAC, tag e copertine compresi.
+**Ordine**: pulizia dei file di sistema inutili, rinomina ordinata e **Tag e metadati**: tiene solo i tag standard e toglie il resto (si possono tenere BPM, tonalità, etichetta e i dati dei programmi DJ: Serato, Traktor, Mixed In Key), e mette le maiuscole a titolo, artista e album con le regole di Rinomina. L'audio non viene mai toccato.
+**Salute**: controllo della libreria, doppioni e file rotti; ricorda i file già controllati e ri-analizza solo quelli nuovi o cambiati; dalla 1.2 trova i falsi 24 bit e li riporta a 16 bit, e segnala le cartelle con tag mancanti.
+**Avvio veloce**: fa tutto col tuo preset. Italiano e inglese, tema scuro e chiaro; si usa anche da tastiera.
 
-Suono e Avvio veloce di base lavorano su una copia. Rinomina e Tag cambiano i file sul posto; prima di togliere i tag l'app chiede sempre conferma.
+Suono e Avvio veloce di base lavorano su una copia. Rinomina e Tag cambiano i file sul posto; prima di togliere i tag l'app chiede sempre conferma. FonoCleaner non cancella mai la cartella originale.
 
 **Scarica** l'ultima versione da **[Releases](../../releases)**.
-Al primo avvio l'app scarica i suoi strumenti (serve internet una volta). Su Mac, se manca Homebrew, lo installa e macOS chiede la password. L'app non è firmata: la prima volta aprila con clic destro → **Apri** (Mac) o **Ulteriori informazioni → Esegui comunque** (Windows).
+Al primo avvio l'app scarica i suoi strumenti (serve internet una volta). Su Mac, se manca Homebrew, lo installa e macOS chiede la password. L'app non è firmata: la prima volta aprila con clic destro → **Apri** (Mac) o **Ulteriori informazioni → Esegui comunque** (Windows); se sul Mac ancora non si apre, la pagina di installazione nel dmg ha un comando da copiare. Le guide sono dentro l'app, icone in basso a sinistra.
 Alcuni antivirus possono segnalare l'app con rilevamenti generici: sono falsi positivi, il codice è pubblico (link VirusTotal nelle [Releases](../../releases)).
 
 Tutto avviene sul tuo computer: FonoCleaner non raccoglie dati.

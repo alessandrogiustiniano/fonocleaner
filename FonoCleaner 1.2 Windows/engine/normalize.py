@@ -64,6 +64,9 @@ def _copia(src, dst):
         d.save()
         return True
 
+    if tagmap and not s.tags and src.lower().endswith((".wav", ".aif", ".aiff")):
+        # (1.2) WAV/AIFF scritto male: mutagen non trova i tag, tagmap sì
+        s.tags = tagmap._id3_nascosto(src) or s.tags
     if not s.tags:
         return True   # niente da copiare
 
@@ -260,12 +263,15 @@ def filtro_bit(obits):
     return ""
 
 
+FLAC_LIV = 8
+
+
 def encopts_for(ext, ffprobe, f, obits=0):
     extlc = ext.lower()
     extra24 = ["-bits_per_raw_sample", "24"] if obits == 24 else []
     if extlc == "flac":
-        # massima compressione: file piccoli quanto possibile
-        return ["-c:a", "flac", "-compression_level", "8"] + extra24
+        # (1.2) 8 = file più piccoli, 5 = più veloce; il suono è identico
+        return ["-c:a", "flac", "-compression_level", str(FLAC_LIV)] + extra24
     if extlc == "m4a":
         return ["-c:a", "alac"] + extra24   # mai AAC (lossy): forzo ALAC
     if extlc in ("wav", "aif", "aiff"):
@@ -504,8 +510,11 @@ def main():
     ap.add_argument("--control", default="")
     ap.add_argument("--ffmpeg", default="ffmpeg")
     ap.add_argument("--ffprobe", default="ffprobe")
+    ap.add_argument("--flac", type=int, default=8)     # (1.2) compressione FLAC: 8 o 5
     ap.add_argument("--salta-gia", default="0")     # 1 = salta i brani già normalizzati
     args = ap.parse_args()
+    global FLAC_LIV
+    FLAC_LIV = 5 if args.flac == 5 else 8
     args.mark = normtag.valore(args.target, args.ceiling)
 
     args.lr_on = args.lr_mode not in ("off", "OFF", "0", "no", "invariati")
