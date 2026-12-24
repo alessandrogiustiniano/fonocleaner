@@ -73,7 +73,7 @@ extension AppModel {
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("memoria_salute.json").path
         // (1.1) compressione FLAC per Riporta a 16 bit e Correggi (8 o 5)
-        return ["--memoria", file, "--memoria-copia", CopiaDati.file("memoria_salute.json").path, "--flac", String(flacLivello)] + (ctlMemoria ? [] : ["--ricontrolla"])
+        return ["--memoria", file, "--memoria-copia", CopiaDati.file("memoria_salute.json").path, "--flac", String(salFlac)] + (ctlMemoria ? [] : ["--ricontrolla"])
     }
 
     /// "motivo | file": si divide solo alla prima barra, il nome del file può contenerne altre.
@@ -545,7 +545,8 @@ extension AppModel {
         ripSistemati = []
         opSalute(L("rip.rotti"),
                  args: [h, "--mode", "rotti-azione", "--dir", base.path, "--lista", lista.path,
-                        "--ffmpeg", ffmpegPath, "--ffprobe", ffprobePath, "--mode-azione", "sistema"],
+                        "--ffmpeg", ffmpegPath, "--ffprobe", ffprobePath, "--mode-azione", "sistema",
+                        "--flac", String(salFlac)],
                  onLine: { [weak self] line in self?.rigaRipara(line) },
                  onEnd: { [weak self] in
                      try? FileManager.default.removeItem(at: lista)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# (1.1) Testi di "Come funziona". Generato da tools/passi.py: non modificare a mano.
+# (1.2) Testi di "Come funziona". Generato da tools/passi.py: non modificare a mano.
 PASSI = {
  "home": [
   [

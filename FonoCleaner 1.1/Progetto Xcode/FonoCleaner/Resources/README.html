@@ -193,6 +193,26 @@
   <p><b>Interrompi</b> ferma tutta la sequenza.</p>
 
   <h2 id="it-s2">Suono</h2>
+  <h3 class="sez" id="it-ricampiona">Ricampiona e converti</h3>
+  <p>Porta i file ad alta risoluzione a <b>48 o 44.1 kHz</b> con SoX, restando lossless, e converte tra
+  <b>WAV, AIFF e FLAC</b>.</p>
+  <ul>
+    <li><span class="tag">Frequenza</span> 48 kHz (consigliato), 44.1 kHz o Uguale. Tocca solo i file più alti.</li>
+    <li><span class="tag">Formato</span> Uguale, FLAC, AIFF o WAV. Sono tutti lossless; FLAC occupa circa la metà.</li>
+    <li><span class="tag">Compressione FLAC</span> da 0 a 8, consigliato <b>5</b>: vale per i file che diventano o restano FLAC. Cambiano peso e velocità, il suono è identico.</li>
+    <li><span class="tag">Profondità</span> Uguale, 24 o 16 bit, solo verso il basso. A 16 bit si aggiunge il dither.</li>
+    <li><span class="tag">Qualità</span> SoX al massimo (<code>rate -v -b 99.7</code>), senza aliasing. Se cambia solo
+      il formato, l'audio resta identico bit per bit.</li>
+    <li><span class="tag">Tag e copertine</span> restano. Se il formato non cambia (WAV → WAV, AIFF → AIFF) restano anche gli
+      altri metadati (bext, cue, dati Traktor, marker), con i marker spostati nello stesso punto del brano se cambia la
+      frequenza. I WAV escono con l'intestazione standard, letta anche dai CDJ.</li>
+    <li><span class="tag">Originali</span> <b>Cartella a parte</b> (es. <code>Musica-48k</code>) o <b>Sovrascrivi</b>, che chiede
+      conferma.</li>
+    <li><span class="tag">Processi paralleli</span> come in Normalizza, ma consigliati da 2 a 6: qui il disco lavora di più.</li>
+    <li><span class="tag">Esclusi</span> i file lossy. I file rovinati vengono segnalati nel registro.</li>
+  </ul>
+  <div class="warn"><b>Frequenza e bit tolti non si recuperano.</b> Di base i file nuovi vanno in una cartella a parte.</div>
+
   <h3 class="sez" id="it-normalizza">Normalizza</h3>
   <p>Porta i brani allo stesso livello percepito (<b>-16 LUFS</b> di base) con un solo guadagno lineare, senza compressione né EQ. Tag, copertine e bit (16 o 24) restano. Se il disco si riempie si ferma, e nessun file resta a metà.</p>
   <p>Per ogni brano: <code style="color:var(--accent)">gain = min(target − LUFS, ceiling − true_peak)</code>.
@@ -205,36 +225,15 @@
     <li><span class="tag">Soglia L/R</span> corregge solo gli squilibri sotto questo valore. Consigliato <b>1.5 dB</b>.</li>
     <li><span class="tag">Già normalizzati</span> FonoCleaner segna i brani che normalizza. Con <b>Salta</b> (di base) la volta
       dopo lavora solo sui nuovi, con <b>Rifai</b> li rifà tutti. Se cambi target o ceiling, li rifà comunque.</li>
-    <li><span class="tag">Compressione FLAC</span> <b>8</b> = file più piccoli, <b>5</b> = circa un terzo più veloce.
-      Il suono è identico: FLAC è lossless a ogni livello. Vale anche per Riporta a 16 bit e Correggi.</li>
     <li><span class="tag">Processi paralleli</span> file lavorati insieme. Consigliato: metà dei core del processore, da 2 a 8. Con di più il disco rallenta. Su disco esterno tienilo a 3–4.</li>
   </ul>
   <div class="warn"><b>Solo file lossless</b> (WAV, AIFF, FLAC, ALAC). Riscrivere MP3 o AAC ne peggiora la qualità.</div>
   <div class="warn danger"><b>Originali › Sovrascrivi.</b> Di base i brani nuovi vanno in una cartella accanto alla tua, con
-  lo stesso nome più <code>-NORM</code>. Sovrascrivi modifica i tuoi file e non si può annullare: usalo solo se hai un backup.</div>
+  lo stesso nome più <code style="white-space:nowrap">-NORM</code>. Sovrascrivi modifica i tuoi file e non si può annullare: usalo solo se hai un backup.</div>
   <p>A fine lavoro, <b>Apri la cartella con i brani normalizzati</b> te li mostra nel Finder. Gli originali restano dove sono.</p>
 
   <h3 class="sez" id="it-16lufs">Perché -16 LUFS</h3>
   <p>È il livello di Apple Music. I brani molto dinamici possono restare un po' più bassi: il guadagno si ferma al ceiling.</p>
-
-  <h3 class="sez" id="it-ricampiona">Ricampiona e converti</h3>
-  <p>Porta i file ad alta risoluzione a <b>48 o 44.1 kHz</b> con SoX, restando lossless, e converte tra
-  <b>WAV, AIFF e FLAC</b>.</p>
-  <ul>
-    <li><span class="tag">Frequenza</span> 48 kHz (consigliato), 44.1 kHz o Uguale. Tocca solo i file più alti.</li>
-    <li><span class="tag">Formato</span> Uguale, FLAC, AIFF o WAV. Sono tutti lossless; FLAC occupa circa la metà.</li>
-    <li><span class="tag">Compressione FLAC</span> compare se scegli FLAC: da 0 a 8, consigliato <b>5</b>. Cambia peso e velocità, non la qualità.</li>
-    <li><span class="tag">Profondità</span> Uguale, 24 o 16 bit, solo verso il basso. A 16 bit si aggiunge il dither.</li>
-    <li><span class="tag">Qualità</span> SoX al massimo (<code>rate -v -b 99.7</code>), senza aliasing. Se cambia solo
-      il formato, l'audio resta identico bit per bit.</li>
-    <li><span class="tag">Tag e copertine</span> restano. Se il formato non cambia (WAV → WAV, AIFF → AIFF) restano anche gli
-      altri metadati (bext, cue, dati Traktor, marker), con i marker spostati nello stesso punto del brano se cambia la
-      frequenza. I WAV escono con l'intestazione standard, letta anche dai CDJ.</li>
-    <li><span class="tag">Originali</span> <b>Cartella a parte</b> (es. <code>Musica-48k</code>) o <b>Sovrascrivi</b>, che chiede
-      conferma.</li>
-    <li><span class="tag">Esclusi</span> i file lossy. I file rovinati vengono segnalati nel registro.</li>
-  </ul>
-  <div class="warn"><b>Frequenza e bit tolti non si recuperano.</b> Di base i file nuovi vanno in una cartella a parte.</div>
 
   <h2 id="it-s3">Ordine</h2>
   <h3 class="sez" id="it-pulizia">Pulizia</h3>
@@ -298,6 +297,7 @@
     <li><span class="tag">Già controllati</span> <b>Salta</b> (di base): un file già controllato e non cambiato
       (stesso peso e stessa data di modifica) non viene ri-analizzato: dalla seconda volta i controlli lenti sono
       molto più veloci. Vale anche per l'Avvio veloce. I file rotti si ricontrollano sempre. <b>Ricontrolla</b> ri-analizza tutto.</li>
+    <li><span class="tag">Compressione FLAC</span> <b>8</b> = file più piccoli, <b>5</b> = più veloce. Vale per Riporta a 16 bit e Correggi.</li>
     <li><span class="tag">Risultato</span> una riga per voce. Cartelle vuote → <b>Elimina</b>. File rotti →
       <b>Correggi</b>: ripara quelli con pochi secondi rovinati, sposta in <code>_ROTTI_quarantena</code> quelli
       troncati. Falsi 24 bit →
@@ -385,6 +385,26 @@
   <p><b>Stop</b> halts the whole sequence.</p>
 
   <h2 id="en-s2">Sound</h2>
+  <h3 class="sez" id="en-ricampiona">Resample and convert</h3>
+  <p>Brings high-resolution files down to <b>48 or 44.1 kHz</b> with SoX, staying lossless, and converts between
+  <b>WAV, AIFF and FLAC</b>.</p>
+  <ul>
+    <li><span class="tag">Sample rate</span> 48 kHz (recommended), 44.1 kHz or Same. Only touches higher files.</li>
+    <li><span class="tag">Format</span> Same, FLAC, AIFF or WAV. All lossless; FLAC takes about half the space.</li>
+    <li><span class="tag">FLAC compression</span> 0 to 8, recommended <b>5</b>: for files that become or stay FLAC. Size and speed change, the sound is identical.</li>
+    <li><span class="tag">Bit depth</span> Same, 24 or 16 bit, only downwards. At 16 bit dither is added.</li>
+    <li><span class="tag">Quality</span> SoX at its best setting (<code>rate -v -b 99.7</code>), no aliasing. If only the
+      format changes, the audio stays bit-for-bit identical.</li>
+    <li><span class="tag">Tags and artwork</span> stay. If the format doesn't change (WAV → WAV, AIFF → AIFF) the other
+      metadata stay too (bext, cue, Traktor data, markers), with markers moved to the same point of the track when the
+      sample rate changes. WAVs get the standard header, read by CDJs too.</li>
+    <li><span class="tag">Originals</span> <b>Separate folder</b> (e.g. <code>Music-48k</code>) or <b>Overwrite</b>, which asks for
+      confirmation.</li>
+    <li><span class="tag">Parallel jobs</span> as in Normalize, but 2 to 6 recommended: the disk works harder here.</li>
+    <li><span class="tag">Skipped</span> lossy files. Damaged files are reported in the log.</li>
+  </ul>
+  <div class="warn"><b>Lowering sample rate or bit depth can't be undone.</b> By default the new files go into a separate folder.</div>
+
   <h3 class="sez" id="en-normalizza">Normalize</h3>
   <p>Brings tracks to the same perceived level (<b>-16 LUFS</b> by default) with a single linear gain, without compression or EQ. Tags, artwork and bit depth (16 or 24) stay. If the disk fills up it stops, without leaving half-written files.</p>
   <p>For each track: <code style="color:var(--accent)">gain = min(target − LUFS, ceiling − true_peak)</code>.
@@ -397,37 +417,16 @@
     <li><span class="tag">L/R threshold</span> only fixes imbalances below this value. Recommended <b>1.5 dB</b>.</li>
     <li><span class="tag">Already normalized</span> FonoCleaner marks the tracks it normalizes. With <b>Skip</b> (the default)
       next time it works only on new ones; with <b>Redo</b> it does them all again. If you change target or ceiling, it redoes them anyway.</li>
-    <li><span class="tag">FLAC compression</span> <b>8</b> = smaller files, <b>5</b> = about a third faster.
-      The sound is identical: FLAC is lossless at every level. It also applies to Back to 16-bit and Fix.</li>
     <li><span class="tag">Parallel jobs</span> files processed at once. Recommended: half your processor's cores, from 2 to 8.
       With more, the disk slows down. On an external drive keep it at 3–4.</li>
   </ul>
   <div class="warn"><b>Lossless files only</b> (WAV, AIFF, FLAC, ALAC). Rewriting MP3 or AAC lowers their quality.</div>
   <div class="warn danger"><b>Originals › Overwrite.</b> By default the new tracks go into a folder next to yours,
-  with the same name plus <code>-NORM</code>. Overwrite changes your files and can't be undone: use it only if you have a backup.</div>
+  with the same name plus <code style="white-space:nowrap">-NORM</code>. Overwrite changes your files and can't be undone: use it only if you have a backup.</div>
   <p>When it's done, <b>Open the folder with the normalized tracks</b> shows them in Finder. The originals stay where they are.</p>
 
   <h3 class="sez" id="en-16lufs">Why -16 LUFS</h3>
   <p>It's the Apple Music level. Very dynamic tracks may stay a little lower: the gain stops at the ceiling.</p>
-
-  <h3 class="sez" id="en-ricampiona">Resample and convert</h3>
-  <p>Brings high-resolution files down to <b>48 or 44.1 kHz</b> with SoX, staying lossless, and converts between
-  <b>WAV, AIFF and FLAC</b>.</p>
-  <ul>
-    <li><span class="tag">Sample rate</span> 48 kHz (recommended), 44.1 kHz or Same. Only touches higher files.</li>
-    <li><span class="tag">Format</span> Same, FLAC, AIFF or WAV. All lossless; FLAC takes about half the space.</li>
-    <li><span class="tag">FLAC compression</span> appears when you choose FLAC: 0 to 8, recommended <b>5</b>. Changes size and speed, not quality.</li>
-    <li><span class="tag">Bit depth</span> Same, 24 or 16 bit, only downwards. At 16 bit dither is added.</li>
-    <li><span class="tag">Quality</span> SoX at its best setting (<code>rate -v -b 99.7</code>), no aliasing. If only the
-      format changes, the audio stays bit-for-bit identical.</li>
-    <li><span class="tag">Tags and artwork</span> stay. If the format doesn't change (WAV → WAV, AIFF → AIFF) the other
-      metadata stay too (bext, cue, Traktor data, markers), with markers moved to the same point of the track when the
-      sample rate changes. WAVs get the standard header, read by CDJs too.</li>
-    <li><span class="tag">Originals</span> <b>Separate folder</b> (e.g. <code>Music-48k</code>) or <b>Overwrite</b>, which asks for
-      confirmation.</li>
-    <li><span class="tag">Skipped</span> lossy files. Damaged files are reported in the log.</li>
-  </ul>
-  <div class="warn"><b>Lowering sample rate or bit depth can't be undone.</b> By default the new files go into a separate folder.</div>
 
   <h2 id="en-s3">Order</h2>
   <h3 class="sez" id="en-pulizia">Cleanup</h3>
@@ -490,6 +489,7 @@
     <li><span class="tag">Already checked</span> <b>Skip</b> (the default): a file already checked and unchanged (same
       size and modification date) is not re-analyzed: from the second time the slow checks are much faster. It also
       applies to Quick run. Broken files are always checked again. <b>Check again</b> re-analyzes everything.</li>
+    <li><span class="tag">FLAC compression</span> <b>8</b> = smaller files, <b>5</b> = faster. It applies to Back to 16-bit and Fix.</li>
     <li><span class="tag">Result</span> one line per item. Empty folders → <b>Delete</b>. Broken files → <b>Fix</b>:
       repairs those with a few damaged seconds, moves truncated ones to <code>_ROTTI_quarantena</code>. Fake 24-bit →
       <b>Back to 16-bit</b>. Below, the <b>Report</b> lists the files for each item.</li>

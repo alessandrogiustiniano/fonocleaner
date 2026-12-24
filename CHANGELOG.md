@@ -19,7 +19,7 @@
 - **New look and new icon**: each section has its own colour, the settings are in **Options**, small text is easier to read.
 - **Normalize** keeps each file's bit depth and all its metadata (WAV/AIFF chunks and FLAC blocks too), and stops with a clear message when the disk is full.
 - **Convert** keeps all metadata when the format stays the same, and moves the markers to the right point when the sample rate changes.
-- **FLAC compression** for Normalize and Health: 8 (smaller files) or 5 (faster). The sound is identical.
+- **FLAC compression** in Resample and convert and in Health, each with its own setting: smaller files or faster work. The sound is identical.
 - **Broken files**: FLAC files are also compared with the checksum (MD5) they carry inside, so even tiny damage is found.
 - **Faster checks**: several files at once, with a steady time left.
 - **Quick run** follows the recommended order: Health → Cleanup → Resample and convert → Normalize → Rename → Tags.
@@ -64,7 +64,7 @@ First public release: Normalize, Resample and convert, Cleanup, Rename, Health (
 - **Nuovo aspetto e nuova icona**: ogni sezione ha il suo colore, le impostazioni stanno in **Opzioni**, i testi piccoli si leggono meglio.
 - **Normalizza** mantiene la profondità e tutti i metadati di ogni file (anche chunk WAV/AIFF e blocchi FLAC), e si ferma con un messaggio chiaro a disco pieno.
 - **Converti** conserva tutti i metadati quando il formato resta lo stesso, e sposta i marker nel punto giusto se cambia la frequenza.
-- **Compressione FLAC** per Normalizza e Salute: 8 (file più piccoli) o 5 (più veloce). Il suono è identico.
+- **Compressione FLAC** in Ricampiona e converti e in Salute, ognuna con la sua: file più piccoli o lavoro più veloce. Il suono è identico.
 - **File rotti**: i FLAC vengono confrontati anche con l'impronta (MD5) che contengono, così si trovano anche i danni minimi.
 - **Controlli più veloci**: più file insieme, con un tempo rimanente stabile.
 - **Avvio veloce** segue l'ordine consigliato: Salute → Pulizia → Ricampiona e converti → Normalizza → Rinomina → Tag.

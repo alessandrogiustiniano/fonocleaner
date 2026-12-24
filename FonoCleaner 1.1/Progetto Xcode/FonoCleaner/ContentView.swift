@@ -1072,8 +1072,6 @@ struct ContentView: View {
                 }
                 .help(model.L("norm.gia.h"))
 
-                flacScelta
-
                 // originali: copia in -NORM (di base) o sovrascrivi (chiede conferma)
                 VStack(alignment: .leading, spacing: 4) {
                     rigaOpz(model.L("opz.orig")) {
@@ -1099,7 +1097,7 @@ struct ContentView: View {
             }
         }
         .alert(model.L("confirm.overwrite.title"), isPresented: $showInplaceConfirm) {
-            Button(model.L("confirm.no"), role: .cancel) { model.inplace = false }
+            Button(model.L("confirm.no"), role: .cancel) { model.inplace = false; model.segnaModificato() }
             Button(model.L("confirm.yes"), role: .destructive) { model.inplace = true; model.segnaModificato() }
         } message: {
             Text(model.L("confirm.norm.body"))
@@ -1185,8 +1183,8 @@ struct ContentView: View {
                 }
                 .help(model.L("cv.formato.h"))
 
-                // compressione FLAC (solo se si converte in FLAC)
-                if model.convFormato == "flac" {
+                // compressione FLAC: anche con "Uguale", perché i FLAC ricampionati si riscrivono
+                if model.convFormato == "flac" || model.convFormato == "same" {
                     sliderRow(model.L("cv.flac"), value: Binding(
                         get: { Double(model.convFlacLivello) },
                         set: { model.convFlacLivello = Int($0); model.segnaModificato() }),
@@ -1228,11 +1226,11 @@ struct ContentView: View {
                 }
 
                 sliderRow(model.L("norm.jobs"), value: $model.resampleJobs, range: 1...8, step: 1,
-                          fmt: "%.0f", hint: String(format: model.L("ui.processi.h"), model.jobsConsigliati))
+                          fmt: "%.0f", hint: String(format: model.L("ui.processi.h"), model.rsJobsConsigliati))
             }
         }
         .alert(model.L("confirm.overwrite.title"), isPresented: $showResampleInplaceConfirm) {
-            Button(model.L("confirm.no"), role: .cancel) { model.resampleInplace = false }
+            Button(model.L("confirm.no"), role: .cancel) { model.resampleInplace = false; model.segnaModificato() }
             Button(model.L("confirm.yes"), role: .destructive) { model.resampleInplace = true; model.segnaModificato() }
         } message: {
             Text(model.L("confirm.rs.body"))
@@ -1260,7 +1258,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain)
                 .modifier(tasto("rs.avvia") { avviaRicampiona() })
-                .disabled(model.folder == nil || model.running || !model.resampleReady)
+                .disabled(model.folder == nil || model.running || !model.resampleReady || !model.convHaQualcosa)
 
                 if model.running {
                     if !model.isDryRun {
@@ -1451,6 +1449,7 @@ struct ContentView: View {
                         .font(.system(size: 13, design: .monospaced))
                         .padding(.leading, 25)
                         .help(model.L("cl.custom.note"))
+                        .onChange(of: model.pulExt) { _ in model.segnaModificato() }
                 }
 
                 Divider().overlay(Tema.ink(0.06))
@@ -1814,7 +1813,9 @@ struct ContentView: View {
                     if model.salRotti || model.salDoppioni {
                         riepilogoRiga("cross.case.fill", model.L("sez.salute"), Tema.tSalute)
                     }
-                    riepilogoRiga("textformat", model.L("str.pulizia"), Tema.tOrdine)
+                    if model.pulDotUnderscore || model.pulDsStore || model.pulNonAudio || model.pulCustom {
+                        riepilogoRiga("textformat", model.L("str.pulizia"), Tema.tOrdine)
+                    }
                     if model.convHaQualcosa {
                         riepilogoRiga("speaker.wave.2.fill", model.L("rs.label"), Tema.tSuono)
                     }
@@ -1852,7 +1853,7 @@ struct ContentView: View {
         let gb: (Int64) -> String = { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) }
         let kHz = model.convHaQualcosa ? model.convSuffisso.replacingOccurrences(of: "-", with: " · ")
                                        : model.L("cv.nessuna")
-        let lufs = String(format: "%.0f", model.targetLUFS)
+        let lufs = String(format: "%g", model.targetLUFS)       // anche i mezzi: -14.5
         var salute: [String] = []
         if model.salRotti { salute.append(model.L("avv.salute.rot")) }
         if model.salDoppioni { salute.append(model.L("avv.salute.dop")) }
@@ -2012,12 +2013,12 @@ struct ContentView: View {
         .disabled(model.ctrlInCorso)
     }
 
-    /// (1.1) Compressione FLAC di Normalizza, Riporta a 16 bit e Correggi: 8 o 5
-    var flacScelta: some View {
+    /// (1.1) Compressione FLAC di Salute (Riporta a 16 bit e Correggi): 8 o 5.
+    func flacScelta(_ livello: Binding<Int>) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             rigaOpz(model.L("flac.liv")) {
                 Segmenti(voci: [(8, model.L("flac.8")), (5, model.L("flac.5"))],
-                         scelta: $model.flacLivello, colore: colSez) { model.segnaModificato() }
+                         scelta: livello, colore: colSez) { model.segnaModificato() }
             }
             Text(model.L("flac.liv.h")).font(.system(size: 12)).foregroundColor(Tema.sub)
                 .padding(.leading, 174)
@@ -2035,7 +2036,7 @@ struct ContentView: View {
                 }
                 .help(model.L("ctl.memoria.h"))
                 .disabled(model.ctrlInCorso)
-                flacScelta.disabled(model.ctrlInCorso)
+                flacScelta($model.salFlac).disabled(model.ctrlInCorso)
                 sliderRow(model.L("norm.jobs"), value: $model.ctlJobs, range: 1...Double(max(4, model.coreCount)),
                           step: 1, fmt: "%.0f",
                           hint: String(format: model.L("ui.processi.h"), model.jobsConsigliati))

@@ -36,15 +36,21 @@ if errorlevel 1 (
 
 if exist build rmdir /s /q build
 if exist dist rmdir /s /q dist
+if exist dist (
+  echo ERRORE: chiudi FonoCleaner se e' aperto, poi rilancia compila.bat.
+  pause
+  exit /b 1
+)
 if exist FonoCleaner.spec del /q FonoCleaner.spec
 
 echo.
 echo Compilo FonoCleaner.exe (puo' richiedere qualche minuto)...
+REM  --clean        : riparte da zero, senza avanzi delle compilazioni prima
 REM  --onefile      : un unico .exe
 REM  --windowed     : niente finestra nera del terminale
 REM  --paths engine + --hidden-import : i motori finiscono dentro l'exe
 REM  --collect-all mutagen : libreria per tag e copertine
-python -m PyInstaller --onefile --windowed --name FonoCleaner ^
+python -m PyInstaller --clean --onefile --windowed --name FonoCleaner ^
   --noupx --version-file versione.txt --icon icona.ico --add-data "icona.ico;." --add-data "logo.png;." --add-data "logo_125.png;." --add-data "logo_150.png;." --add-data "logo_200.png;." --add-data "logo_info_*.png;." ^
   --add-data "Readme EN-ITA.html;." --add-data "Guide EN-ITA.html;." ^
   --paths engine ^
@@ -63,6 +69,9 @@ if errorlevel 1 (
 )
 
 echo.
+REM Windows ricorda le icone dei file con lo stesso nome: le faccio rileggere
+ie4uinit.exe -show >nul 2>&1
+
 echo ============================================================
 echo  FATTO! L'app e' in:  dist\FonoCleaner.exe
 echo  Distribuiscila insieme a "Install EN-ITA.html" (le guide sono nell'exe).

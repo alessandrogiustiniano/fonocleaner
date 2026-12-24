@@ -394,7 +394,7 @@ PRESET_DEFAULT = {
     "convFormato": "same", "convBits": 0,          # Ricampiona e converti
     "convFlacLivello": 5.0,                        # compressione FLAC 0…8
     "normSaltaGia": True,                          # salta i brani già normalizzati
-    "flacLivello": 8,                              # (1.1) FLAC di Normalizza e Salute: 8 o 5
+    "salFlac": 8,                                  # (1.1) FLAC di Riporta a 16 bit e Correggi (Salute)
     "renSpeciali": True, "renBackslash": True, "renUnderscore": True, "renSpazi": True,
     "renMarcatori": False, "renVirgola": False, "renCapCartelle": False, "renCapFile": False,
     "pulDotUnderscore": True, "pulDsStore": True, "pulNonAudio": False, "pulCustom": False,
@@ -527,7 +527,8 @@ class StimaTempo:
 class PresetStore:
     @staticmethod
     def _interpreta(testo):
-        return [dict(PRESET_DEFAULT, **p) for p in json.loads(testo)
+        # nei preset salvati prima il livello FLAC di Salute si chiamava flacLivello
+        return [dict(PRESET_DEFAULT, **dict({"salFlac": p.get("flacLivello", 8)}, **p)) for p in json.loads(testo)
                 if isinstance(p, dict) and not p.get("builtin")]
 
     def carica(self):
@@ -1915,7 +1916,7 @@ class FonoCleaner(tk.Tk):
         r, d = self._riga(c, "opz.memoria")
         Segmenti(d, self.v["ctlMemoria"], [(True, self.L("opz.salta")), (False, self.L("opz.ricontrolla"))]).pack(anchor="w")
         Suggerimento([r], self.L("ctl.memoria.h"))
-        self._scelta_flac(c)
+        self._scelta_flac(c, "salFlac")
         Cursore(c, self.ctl_jobs, self.L("norm.jobs"), 1, max(4, self.cores), 1, "%.0f",
                 self.L("ui.processi.h", self.jobs_consigliati)).pack(fill="x", pady=(0, 4))
 
@@ -2080,7 +2081,7 @@ class FonoCleaner(tk.Tk):
         self._op_salute(self.L("rip.rotti"), "health",
                         ["--mode", "rotti-azione", "--dir", str(self.folder), "--lista", lista,
                          "--ffmpeg", self.tools["ffmpeg"], "--ffprobe", self.tools["ffprobe"],
-                         "--mode-azione", "sistema"], self._riga_ripara, fine)
+                         "--mode-azione", "sistema", "--flac", str(int(self.v["salFlac"].get()))], self._riga_ripara, fine)
 
     def riporta_a16(self):
         """(1.1) Riporta a 16 bit i falsi 24 bit trovati dal controllo: stesso
@@ -2446,7 +2447,7 @@ class FonoCleaner(tk.Tk):
         a = ["--memoria", str(dati_dir() / "memoria_salute.json"),
              "--memoria-copia", str(copia_dir() / "memoria_salute.json")]
         # (1.1) compressione FLAC per Riporta a 16 bit e Correggi (8 o 5)
-        a += ["--flac", str(int(self.v["flacLivello"].get()))]
+        a += ["--flac", str(int(self.v["salFlac"].get()))]
         return a if self.v["ctlMemoria"].get() else a + ["--ricontrolla"]
 
     @staticmethod
@@ -2747,26 +2748,26 @@ class FonoCleaner(tk.Tk):
         destra.grid(row=0, column=1, sticky="w")
         return r, destra
 
-    def _scelta_flac(self, c):
-        """(1.1) Compressione FLAC di Normalizza, Riporta a 16 bit e Correggi: 8 o 5."""
+    def _scelta_flac(self, c, chiave):
+        """(1.1) Compressione FLAC di Salute (Riporta a 16 bit e Correggi): 8 o 5."""
         r, destra = self._riga(c, "flac.liv", pady=(0, 2))
-        Segmenti(destra, self.v["flacLivello"], [(8, self.L("flac.8")), (5, self.L("flac.5"))]).pack(anchor="w")
+        Segmenti(destra, self.v[chiave], [(8, self.L("flac.8")), (5, self.L("flac.5"))]).pack(anchor="w")
         tk.Label(r, text=self.L("flac.liv.h"), bg=CARD, fg=FAINT, font=font(9)).grid(row=1, column=1, sticky="w", pady=(2, 8))
 
     def _opz_ricampiona(self, c):
         r, d = self._riga(c, "rs.freq")
         Segmenti(d, self.v["resampleTarget"], [(48000, "48 kHz"), (44100, "44.1 kHz"), (0, self.L("cv.uguale"))]).pack(anchor="w")
-        Suggerimento([r], self.L("rs.freq.48"))
+        self.wid["rs_hint"] = Suggerimento([r], "")
         r, d = self._riga(c, "cv.formato")
         Segmenti(d, self.v["convFormato"], [("same", self.L("cv.uguale")), ("flac", "FLAC"), ("aiff", "AIFF"),
                                             ("wav", "WAV")]).pack(anchor="w")
         Suggerimento([r], self.L("cv.formato.h"))
-        # compressione FLAC: compare solo scegliendo FLAC
+        # compressione FLAC: anche con "Uguale", perché i FLAC ricampionati si riscrivono
         self.wid["flac_box"] = tk.Frame(c, bg=CARD)
         self.wid["flac_box"].pack(fill="x")
         r, d = self._riga(c, "cv.bit")
         Segmenti(d, self.v["convBits"], [(0, self.L("cv.uguale")), (24, "24 bit"), (16, "16 bit")]).pack(anchor="w")
-        Suggerimento([r], self.L("cv.bit.h"))
+        self.wid["bit_hint"] = Suggerimento([r], "")
         self.wid["cv_niente"] = tk.Label(c, bg=CARD, fg=AMBRA, font=font(10), justify="left", wraplength=560)
         self.wid["cv_niente"].pack(anchor="w", pady=(0, 6))
         self.wid["cv_linea"] = tk.Frame(c, bg=BORDER, height=1)       # l'avviso "niente da cambiare" sta qui sopra
@@ -2774,7 +2775,7 @@ class FonoCleaner(tk.Tk):
         self._hint_freq()
         self._riga_originali(c, "resampleInplace", "opz.rs.copia", "rs.inplace.off", "confirm.rs.body")
         Cursore(c, self.rs_jobs, self.L("norm.jobs"), 1, 8, 1, "%.0f",
-                self.L("ui.processi.h", self.jobs_consigliati)).pack(fill="x", pady=(10, 4))
+                self.L("ui.processi.h", max(2, min(6, self.cores // 2)))).pack(fill="x", pady=(10, 4))
 
     def _opz_normalizza(self, c):
         # (1.1) ogni scelta è una riga: nome a sinistra, voci a destra, stesso carattere per tutte
@@ -2805,7 +2806,6 @@ class FonoCleaner(tk.Tk):
         r, d = self._riga(c, "opz.gia")
         Segmenti(d, self.v["normSaltaGia"], [(True, self.L("opz.salta")), (False, self.L("opz.rifai"))]).pack(anchor="w")
         Suggerimento([r], self.L("norm.gia.h"))
-        self._scelta_flac(c)
         self._riga_originali(c, "normInplace", "opz.norm.copia", "norm.inplace.off", "confirm.norm.body")
         Cursore(c, self.jobs, self.L("norm.jobs"), 1, max(4, self.cores), 1, "%.0f",
                 self.L("ui.processi.h", self.jobs_consigliati)).pack(fill="x", pady=(10, 4))
@@ -2845,13 +2845,12 @@ class FonoCleaner(tk.Tk):
     def _hint_freq(self):
         wid = getattr(self, "wid", {})
         w = wid.get("rs_hint")
-        if w and w.winfo_exists():
+        if w:                              # il suggerimento segue la voce scelta, come sul Mac
             rt = int(self.v["resampleTarget"].get())
-            w.config(text=self.L("cv.freq.0") if rt == 0 else
-                     self.L("rs.freq.48") if rt == 48000 else self.L("rs.freq.441"))
+            w.testo = self.L("cv.freq.0" if rt == 0 else "rs.freq.48" if rt == 48000 else "rs.freq.441")
         w = wid.get("bit_hint")
-        if w and w.winfo_exists():
-            w.config(text=self.L("cv.bit.16") if int(self.v["convBits"].get()) == 16 else self.L("cv.bit.h"))
+        if w:
+            w.testo = self.L("cv.bit.16" if int(self.v["convBits"].get()) == 16 else "cv.bit.h")
         w = wid.get("cv_niente")
         if w and w.winfo_exists():
             # (1.1) l'avviso occupa spazio solo quando serve
@@ -2867,10 +2866,11 @@ class FonoCleaner(tk.Tk):
         box = wid.get("flac_box")
         if box and box.winfo_exists():
             vuoto = not box.winfo_children()
-            if self.v["convFormato"].get() == "flac" and vuoto:
+            serve = self.v["convFormato"].get() in ("flac", "same")
+            if serve and vuoto:
                 Cursore(box, self.v["convFlacLivello"], self.L("cv.flac"), 0, 8, 1, "%.0f",
                         self.L("cv.flac.h")).pack(fill="x", pady=(4, 6))
-            elif self.v["convFormato"].get() != "flac" and not vuoto:
+            elif not serve and not vuoto:
                 for x in box.winfo_children():
                     x.destroy()
                 box.config(height=1)
@@ -2922,9 +2922,18 @@ class FonoCleaner(tk.Tk):
             Spunta(c, self.v[k], tt, h).pack(fill="x", pady=4)
         e = tk.Entry(c, textvariable=self.v["pulExt"], bg=BG, fg=FG, insertbackground=FG, relief="flat",
                      font=font(11), highlightthickness=1, highlightbackground=BORDER, highlightcolor=BLU)
-        e.pack(fill="x", padx=(28, 0), pady=(2, 10), ipady=4)
         Suggerimento([e], self.L("cl.custom.note"))
         r, d = self._riga(c, "cl.mode", pady=(8, 4))
+
+        def mostra_estensioni(*_a):          # il campo serve solo con la spunta, come sul Mac
+            if not e.winfo_exists():
+                return
+            if self.v["pulCustom"].get():
+                e.pack(fill="x", padx=(28, 0), pady=(2, 10), ipady=4, before=r)
+            else:
+                e.pack_forget()
+        lega(e, self.v["pulCustom"], mostra_estensioni)
+        mostra_estensioni()
         Segmenti(d, self.v["pulCancella"], [(False, self.L("cl.mode.quar")), (True, self.L("cl.mode.del"))]).pack(anchor="w")
         Suggerimento([r], self.L("cl.mode.quar.h"))
         self.wid["cl_hint"] = tk.Label(c, bg=CARD, font=font(10), justify="left", wraplength=560)
@@ -3019,7 +3028,7 @@ class FonoCleaner(tk.Tk):
                  font=font(11, "bold")).pack(anchor="w", pady=(0, 6))
         # (1.1) le fasi vere, nell'ordine in cui girano; quelle spente non compaiono
         fasi = [("salute", S_SALUTE, "sez.salute", self.v["salRotti"].get() or self.v["salDoppioni"].get()),
-                ("ordine", S_ORDINE, "str.pulizia", True),
+                ("ordine", S_ORDINE, "str.pulizia", bool(self._tipi_pulizia())),
                 ("suono", S_SUONO, "rs.label", bool(self.conv_suffisso())),
                 ("suono", S_SUONO, "norm.params", True),
                 ("ordine", S_ORDINE, "str.rinomina", bool(self.ops_rinomina())),
@@ -3593,7 +3602,7 @@ class FonoCleaner(tk.Tk):
                 "--formati", "wav aif aiff flac m4a", "--control", self._crea_controllo(),
                 "--inplace", "1" if inplace else "0",
                 "--salta-gia", "1" if self.v["normSaltaGia"].get() else "0",
-                "--flac", str(int(self.v["flacLivello"].get())),
+                "--flac", "8",          # file più piccoli; il suono è identico
                 "--ffmpeg", self.tools["ffmpeg"], "--ffprobe", self.tools["ffprobe"]]
         if dry:
             args.append("--dry-run")
@@ -3980,7 +3989,7 @@ class FonoCleaner(tk.Tk):
         info = self.avvio_info
         gb = lambda b: f"{b / 1e9:.1f} GB" if b >= 1e9 else f"{b / 1e6:.0f} MB"   # noqa: E731
         kHz = self.conv_suffisso().replace("-", " · ") or self.L("cv.nessuna")
-        lufs = "%.0f" % self.v["targetLUFS"].get()
+        lufs = "%g" % round(self.v["targetLUFS"].get(), 1)       # anche i mezzi: -14.5
         salute = [self.L(k) for k, on in (("avv.salute.rot", self.v["salRotti"].get()),
                                           ("avv.salute.dop", self.v["salDoppioni"].get())) if on]
 
@@ -4179,7 +4188,7 @@ class FonoCleaner(tk.Tk):
                                  self.L("preset.crea"), self.L("annulla"))
         if nome is None:
             return
-        p = dict(self.stato_corrente(), nome=nome.strip() or "Senza nome", builtin=False,
+        p = dict(self.stato_corrente(), nome=nome.strip() or ("Senza nome" if self.L.lang == "it" else "Untitled"), builtin=False,
                  id="p%d" % int(time.time() * 1000))
         self.presets.append(p)
         self.store.salva(self.presets)

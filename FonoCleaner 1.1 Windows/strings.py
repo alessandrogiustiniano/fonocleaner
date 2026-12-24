@@ -398,8 +398,8 @@ T = {
   "⚠︎ Files will be changed in place. Make sure you have a backup."
  ],
  "rs.inplace.off": [
-  "Sconsigliato. Normalmente crea una cartella a parte e lascia intatti gli originali.",
-  "Not recommended. Normally creates a separate folder and leaves originals untouched."
+  "Cartella a parte: i brani nuovi vanno in una cartella accanto alla tua. Sovrascrivi: cambia i tuoi file, senza creare niente.",
+  "Separate folder: the new tracks go into a folder next to yours. Overwrite: changes your files and creates nothing."
  ],
  "p.jobs.hint": [
   "Quanti file insieme. Più alti = più veloce ma più carico; su disco esterno tienilo basso (3–4).",
@@ -586,8 +586,8 @@ T = {
   "Your original files will be changed directly, without creating a separate folder.\n\nIt's best to have a backup.\n\nDo you want to enable this mode?"
  ],
  "confirm.rs.body": [
-  "I file ad alta risoluzione verranno ricampionati e sostituiti direttamente, senza copia.\n\nConviene avere un backup: il ricampionamento non si può annullare.\n\nVuoi attivare questa modalità?",
-  "High-resolution files will be resampled and replaced directly, without a copy.\n\nIt's best to have a backup: resampling can't be undone.\n\nDo you want to enable this mode?"
+  "I file verranno ricampionati o convertiti e sostituiti direttamente, senza copia.\n\nConviene avere un backup: non si può annullare.\n\nVuoi attivare questa modalità?",
+  "Files will be resampled or converted and replaced directly, without a copy.\n\nIt's best to have a backup: this can't be undone.\n\nDo you want to enable this mode?"
  ],
  "log.label": [
   "LOG",
@@ -1238,8 +1238,8 @@ T = {
   "Remember files already checked"
  ],
  "ctl.memoria.h": [
-  "Ricontrolla solo i file nuovi o cambiati: molto più veloce dalla seconda volta. Togli la spunta per ri-analizzare tutto.",
-  "Only new or changed files are checked again: much faster from the second time. Untick to re-analyze everything."
+  "Salta ricontrolla solo i file nuovi o cambiati: molto più veloce dalla seconda volta. Ricontrolla li analizza tutti.",
+  "Skip checks only new or changed files: much faster from the second time. Check again analyzes them all."
  ],
  "ctl.memo": [
   "%ld file già controllati e non cambiati: non ri-analizzati.",
@@ -1402,8 +1402,8 @@ T = {
   "FLAC compression"
  ],
  "cv.flac.h": [
-  "Consigliato 5. Il suono è identico a ogni livello.",
-  "Recommended: 5. The sound is identical at every level."
+  "Solo per i FLAC, consigliato 5. Il suono è identico.",
+  "FLAC files only. Recommended: 5. The sound is identical."
  ],
  "ctl.chk.f24": [
   "Falsi 24 bit",

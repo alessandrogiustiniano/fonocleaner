@@ -203,7 +203,7 @@ final class AppModel: ObservableObject {
     @Published var convFormato: String = "same"    // same | flac | aiff | wav | alac
     @Published var convBits: Int = 0               // 0 = uguale, 24, 16
     @Published var convFlacLivello: Int = 5        // compressione FLAC 0…8 (5 = equilibrio)
-    @Published var flacLivello: Int = 8            // (1.1) FLAC di Normalizza e Salute: 8 = più piccoli, 5 = più veloce
+    @Published var salFlac: Int = 8                // (1.1) FLAC di Riporta a 16 bit e Correggi (Salute)
     @Published var resampleTarget: Int = 48000     // 0 = uguale, 48000, 44100
     @Published var resampleInplace: Bool = false
     @Published var resampleJobs: Double = 3         // consigliato 3 (I/O pesante)
@@ -226,6 +226,8 @@ final class AppModel: ObservableObject {
     let coreCount: Int = ProcessInfo.processInfo.activeProcessorCount
     /// (1.1) processi consigliati: circa metà dei core, tra 2 e 8
     var jobsConsigliati: Int { max(2, min(8, coreCount / 2)) }
+    /// lo stesso per Ricampiona e converti, che usa di più il disco: tra 2 e 6
+    var rsJobsConsigliati: Int { max(2, min(6, coreCount / 2)) }
     /// (1.1) proporzione dei caratteri rispetto alla finestra (come in Teca)
     // (1.1) come in Teca: solo i riquadri della home seguono la finestra (Tema.kHome)
     /// (1.1) tastiera nelle sezioni: elemento evidenziato, ed elenco di quelli raggiungibili
@@ -242,7 +244,7 @@ final class AppModel: ObservableObject {
         // tra 2 e 8. Su disco esterno l'utente può abbassarlo.
         let consigliato = max(2, min(8, coreCount / 2))
         jobs = Double(consigliato)
-        resampleJobs = Double(max(2, min(6, coreCount / 2)))
+        resampleJobs = Double(rsJobsConsigliati)
         ctlJobs = Double(consigliato)
     }
 
@@ -591,7 +593,7 @@ final class AppModel: ObservableObject {
                     "--control", ctrl.path,
                     "--inplace", inplace ? "1" : "0",
                     "--salta-gia", normSaltaGia ? "1" : "0",
-                    "--flac", String(flacLivello),
+                    "--flac", "8",          // file più piccoli; il suono è identico
                     "--ffmpeg", ffmpegPath,
                     "--ffprobe", ffprobePath]
         // python con mutagen: il motore lo usa per ricopiare tag e copertine
@@ -891,6 +893,7 @@ final class AppModel: ObservableObject {
         doneOK = 0; doneFAIL = 0
         etaText = ""
         startTime = Date()
+        stima = StimaTempo()
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
         opAttiva = .rinomina
         addLog(dryRun ? T("— Anteprima rinomina —", "— Rename preview —") : T("— Rinomina —", "— Rename —"))
@@ -1066,6 +1069,7 @@ final class AppModel: ObservableObject {
         doneOK = 0; doneFAIL = 0
         pulBloccate = []
         etaText = ""
+        stima = StimaTempo()
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
         let modo = pulCancella ? T("cancellazione", "delete") : T("quarantena", "quarantine")
         opAttiva = .pulizia

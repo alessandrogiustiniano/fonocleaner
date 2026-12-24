@@ -118,8 +118,8 @@ enum Strings {
                                en: "Overwrite originals (don't create a separate folder)"),
         "rs.inplace.on":  Pair(it: "⚠︎ I file verranno modificati sul posto. Assicurati di avere un backup.",
                                en: "⚠︎ Files will be changed in place. Make sure you have a backup."),
-        "rs.inplace.off": Pair(it: "Sconsigliato. Normalmente crea una cartella a parte e lascia intatti gli originali.",
-                               en: "Not recommended. Normally creates a separate folder and leaves originals untouched."),
+        "rs.inplace.off": Pair(it: "Cartella a parte: i brani nuovi vanno in una cartella accanto alla tua. Sovrascrivi: cambia i tuoi file, senza creare niente.",
+                               en: "Separate folder: the new tracks go into a folder next to yours. Overwrite: changes your files and creates nothing."),
 
         // --- comune parametri ---
         "p.jobs.hint":    Pair(it: "Quanti file insieme. Più alti = più veloce ma più carico; su disco esterno tienilo basso (3–4).",
@@ -190,8 +190,8 @@ enum Strings {
         "confirm.yes":    Pair(it: "Sì, procedo", en: "Yes, go ahead"),
         "confirm.norm.body": Pair(it: "I file originali verranno modificati direttamente, senza creare una cartella a parte.\n\nConviene avere un backup.\n\nVuoi attivare questa modalità?",
                                   en: "Your original files will be changed directly, without creating a separate folder.\n\nIt's best to have a backup.\n\nDo you want to enable this mode?"),
-        "confirm.rs.body": Pair(it: "I file ad alta risoluzione verranno ricampionati e sostituiti direttamente, senza copia.\n\nConviene avere un backup: il ricampionamento non si può annullare.\n\nVuoi attivare questa modalità?",
-                                en: "High-resolution files will be resampled and replaced directly, without a copy.\n\nIt's best to have a backup: resampling can't be undone.\n\nDo you want to enable this mode?"),
+        "confirm.rs.body": Pair(it: "I file verranno ricampionati o convertiti e sostituiti direttamente, senza copia.\n\nConviene avere un backup: non si può annullare.\n\nVuoi attivare questa modalità?",
+                               en: "Files will be resampled or converted and replaced directly, without a copy.\n\nIt's best to have a backup: this can't be undone.\n\nDo you want to enable this mode?"),
 
         // --- log / progresso ---
         "log.label":      Pair(it: "LOG", en: "LOG"),
@@ -532,8 +532,8 @@ enum Strings {
         "eta.hmin": Pair(it: "~%ld h %ld min rimasti", en: "~%ld h %ld min left"),
         "ctl.memoria": Pair(it: "Ricorda i file già controllati",
                                en: "Remember files already checked"),
-        "ctl.memoria.h": Pair(it: "Ricontrolla solo i file nuovi o cambiati: molto più veloce dalla seconda volta. Togli la spunta per ri-analizzare tutto.",
-                               en: "Only new or changed files are checked again: much faster from the second time. Untick to re-analyze everything."),
+        "ctl.memoria.h": Pair(it: "Salta ricontrolla solo i file nuovi o cambiati: molto più veloce dalla seconda volta. Ricontrolla li analizza tutti.",
+                               en: "Skip checks only new or changed files: much faster from the second time. Check again analyzes them all."),
         "ctl.memo": Pair(it: "%ld file già controllati e non cambiati: non ri-analizzati.",
                                en: "%ld files already checked and unchanged: not re-analyzed."),
         "log.memo": Pair(it: "%ld file già controllati e non cambiati: non ri-analizzati",
@@ -614,8 +614,8 @@ enum Strings {
                                en: "Files deleted:"),
         "cv.flac": Pair(it: "Compressione FLAC",
                                en: "FLAC compression"),
-        "cv.flac.h": Pair(it: "Consigliato 5. Il suono è identico a ogni livello.",
-                               en: "Recommended: 5. The sound is identical at every level."),
+        "cv.flac.h": Pair(it: "Solo per i FLAC, consigliato 5. Il suono è identico.",
+                               en: "FLAC files only. Recommended: 5. The sound is identical."),
         "ctl.chk.f24": Pair(it: "Falsi 24 bit",
                                en: "Fake 24-bit"),
         "ctl.chk.f24.h": Pair(it: "File a 24 bit con audio a 16 bit.",
@@ -779,7 +779,7 @@ enum Strings {
 }
 
 // ==== PASSI (generato)
-// (1.1) Testi di "Come funziona". Generato da tools/passi.py: non modificare a mano.
+// (1.2) Testi di "Come funziona". Generato da tools/passi.py: non modificare a mano.
 enum Passi {
     static let dati: [String: (it: [String], en: [String])] = [
         "home": (it: ["Scegli una sezione: Salute, Ordine o Suono (è l'ordine consigliato).", "Dentro, in alto, scegli la cartella con la tua musica.", "Ogni strumento ha le sue Opzioni e un \"Come funziona\" come questo.", "Avvio veloce fa tutto in fila, con le impostazioni del preset.", "Le guide complete sono nelle due icone in basso a sinistra."],

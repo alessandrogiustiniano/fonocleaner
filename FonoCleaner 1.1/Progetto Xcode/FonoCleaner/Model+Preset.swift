@@ -22,7 +22,7 @@ extension AppModel {
         p.convFormato = convFormato == "same" ? nil : convFormato
         p.convBits = convBits == 0 ? nil : convBits
         p.convFlacLivello = convFlacLivello == 5 ? nil : convFlacLivello
-        p.flacLivello = flacLivello == 8 ? nil : flacLivello
+        p.salFlac = salFlac
         p.renSpeciali = renSpeciali
         p.renBackslash = renBackslash
         p.renUnderscore = renUnderscore
@@ -64,7 +64,7 @@ extension AppModel {
         convFormato = p.convFormato ?? "same"
         convBits = p.convBits ?? 0
         convFlacLivello = p.convFlacLivello ?? 5
-        flacLivello = p.flacLivello == 5 ? 5 : 8
+        salFlac = (p.salFlac ?? p.flacLivello ?? 8) == 5 ? 5 : 8
         renSpeciali = p.renSpeciali
         renBackslash = p.renBackslash
         renUnderscore = p.renUnderscore
@@ -125,7 +125,30 @@ extension AppModel {
     private func statoUgualeA(_ p: Preset) -> Bool {
         var corr = presetDaStatoCorrente(nome: p.nome, builtin: p.builtin)
         corr.id = p.id
-        return corr == p
+        return completo(corr) == completo(p)
+    }
+
+    /// Il preset con tutti i valori scritti (nil = valore di base): così lo Standard e i preset
+    /// vecchi non risultano "modificati" quando i valori sono gli stessi.
+    private func completo(_ p: Preset) -> Preset {
+        var q = p
+        q.convFormato = p.convFormato ?? "same"
+        q.convBits = p.convBits ?? 0
+        q.normSaltaGia = p.normSaltaGia ?? true
+        q.convFlacLivello = p.convFlacLivello ?? 5
+        q.flacLivello = nil
+        q.salFlac = p.salFlac ?? p.flacLivello ?? 8
+        q.tagPulisci = p.tagPulisci ?? false
+        q.tagMaiuscole = p.tagMaiuscole ?? false
+        q.tagExtra = p.tagExtra ?? true
+        q.tagDJ = p.tagDJ ?? true
+        q.tagCommenti = p.tagCommenti ?? false
+        q.ctlMemoria = p.ctlMemoria ?? true
+        q.mostraDettagli = p.mostraDettagli ?? false
+        // solo le voci che esistono ancora in Salute (applicaCtlVoci)
+        let voci = p.ctlVoci.map { Set($0) } ?? AppModel.ctlVociBase
+        q.ctlVoci = ["vuote", "lunghi", "lossy", "tagmanc", "rotti", "doppioni", "mono", "f24"].filter { voci.contains($0) }
+        return q
     }
 
     /// Salva le modifiche sul preset attivo (se non è lo Standard).
@@ -170,6 +193,7 @@ extension AppModel {
         }
         running = true; finished = false; isDryRun = false; progress = 0
         doneCount = 0; totalCount = 0
+        stimaAzzera()
         coppieDoppioni.removeAll()
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
         opAttiva = .doppioni
@@ -204,6 +228,7 @@ extension AppModel {
         }
         running = true; finished = false; isDryRun = false; progress = 0
         doneCount = 0; totalCount = 0
+        stimaAzzera()
         rottiTrovati.removeAll()
         if !avvioInCorso { log.removeAll(); fails.removeAll() }
         opAttiva = .rotti
@@ -227,10 +252,12 @@ extension AppModel {
             guard let self else { return }
             if line.hasPrefix("TOTAL ") {
                 self.totalCount = Int(line.dropFirst(6)) ?? 0
+                self.stimaParti()
             } else if line.hasPrefix("PROGRESS ") {
                 let parts = line.dropFirst(9).split(separator: " ")
                 if parts.count >= 2, let n = Int(parts[0]), let t = Int(parts[1]), t > 0 {
                     self.doneCount = n; self.progress = Double(n)/Double(t)
+                    self.stimaPasso(n, t, quota: StimaTempo.quota(parts))
                 }
             } else if let m = AppModel.memoDa(line) {
                 self.addLog(String(format: self.L("log.memo"), m))
@@ -400,6 +427,7 @@ extension AppModel {
         addLog(T("Copio la cartella in “\(dest.lastPathComponent)”…", "Copying the folder to “\(dest.lastPathComponent)”…"))
         opAttiva = .avvio
         running = true; finished = false; isDryRun = false; progress = 0
+        stimaAzzera()
         DispatchQueue.global(qos: .userInitiated).async {
             var errore: String? = nil
             do { try FileManager.default.copyItem(at: orig, to: dest) }
